@@ -5,7 +5,8 @@ import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende } from './src/abend.js?v=7';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
-import { APP_VERSION } from './src/version.js?v=9';
+import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
+import { APP_VERSION } from './src/version.js?v=10';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -1321,6 +1322,47 @@ function loeschenKnopf(abend, spiele, zugesagtAnzahl) {
   return knopf;
 }
 
+// Anmeldeschluss pro Abend ändern (Standard: 48 Stunden vor Beginn, setzt die Datenbank).
+// Für Abfragetermine bekommen alle Termine dieselbe Frist.
+function anmeldeschlussZeile(abend) {
+  const zeile = document.createElement('div');
+  zeile.className = 'boards-zeile anmeldeschluss-zeile';
+  const label = document.createElement('label');
+  label.textContent = 'Anmeldeschluss';
+  const eingabe = document.createElement('input');
+  eingabe.type = 'datetime-local';
+  eingabe.id = 'anmeldeschluss-eingabe';
+  eingabe.value = isoZuBerlin(abend.anmeldeschluss);
+  eingabe.max = isoZuBerlin(abend.beginn_at);
+  label.append(eingabe);
+  const speichern = document.createElement('button');
+  speichern.type = 'button';
+  speichern.className = 'sekundaer';
+  speichern.textContent = 'Frist speichern';
+  speichern.addEventListener('click', async () => {
+    let iso;
+    try {
+      iso = berlinZuIso(eingabe.value);
+    } catch {
+      statusZeile.textContent = 'Bitte Datum und Uhrzeit für den Anmeldeschluss eingeben.';
+      return;
+    }
+    if (new Date(iso) > new Date(abend.beginn_at)) {
+      statusZeile.textContent = 'Der Anmeldeschluss muss vor Beginn des Abends liegen.';
+      return;
+    }
+    const { error } = await supabase.rpc('anmeldeschluss_setzen', { p_evening: abend.id, p_schluss: iso });
+    if (error) {
+      statusZeile.textContent = `Frist nicht gespeichert: ${error.message}`;
+      return;
+    }
+    abend.anmeldeschluss = iso;
+    statusZeile.textContent = `Anmeldeschluss gespeichert: ${zeitText(iso)}.`;
+  });
+  zeile.append(label, speichern);
+  return zeile;
+}
+
 function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   const bereich = document.createElement('div');
   bereich.className = 'admin-bereich';
@@ -1383,6 +1425,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   fuelleGruppen();
 
   bereich.append(titel, meldung, boardsZeile, gruppenZeile);
+  if (['offen', 'geplant'].includes(abend.status)) bereich.append(anmeldeschlussZeile(abend));
 
   if (abend.status === 'abgesagt') {
     const wieder = document.createElement('button');

@@ -28,7 +28,7 @@ Du kannst jederzeit wechseln:
 - **Abgesagt**: du fehlst.
 - **Mitbringen angeben**: wenn du zugesagt bist, kannst du zusätzlich angeben, was du mitbringst. Du spielst trotzdem mit.
 
-**Anmeldeschluss** ist 24 Stunden vor Beginn. Danach kannst du nur noch absagen, nicht mehr zusagen. Eine Absage nach dem Anmeldeschluss ist möglich, solange noch kein Ergebnis vorliegt. Dann wird neu ausgelost.
+**Anmeldeschluss** steht in der Terminkarte, in der Regel 48 Stunden vor Beginn. Danach kannst du nur noch absagen, nicht mehr zusagen. Eine Absage nach dem Anmeldeschluss ist möglich, solange noch kein Ergebnis vorliegt. Dann wird neu ausgelost.
 
 **Kalender:** Über „Meine zugesagten Termine als Kalenderdatei laden“ bekommst du eine .ics-Datei für deinen Kalender.
 

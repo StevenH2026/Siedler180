@@ -1,5 +1,9 @@
 # Changelog Siedler180
 
+## 1.1.5 · 28.11.2026
+- Anmeldeschluss standardmäßig 48 Stunden vor Beginn (vorher 24). Gilt für neu angelegte Abende; bestehende Fristen bleiben.
+- Verwaltung: Anmeldeschluss pro Abend änderbar („Frist speichern“), z. B. gemeinsame Frist für Abfragetermine.
+
 ## 1.1.4 · 21.11.2026
 - Spieler können gespielte oder abgesagte Abende „Aus meiner Liste entfernen“ (nur Anzeige auf dem eigenen Gerät, Ergebnisse bleiben); „Entfernte Abende wieder anzeigen“.
 - Vergangene Abende verschwinden für Spieler 18 Stunden nach Beginn automatisch (der Admin sieht ungewertete weiter).

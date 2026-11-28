@@ -37,7 +37,8 @@ Tabellen:
 
 Wichtige Funktionen:
 - `is_admin()`: Admin-Prüfung für alle Admin-Aktionen
-- `set_anmeldeschluss()` (Trigger): Anmeldeschluss 24 Stunden vor Beginn
+- `set_anmeldeschluss()` (Trigger): Anmeldeschluss 48 Stunden vor Beginn (seit 1.1.5; vorher 24)
+- `anmeldeschluss_setzen(abend, zeitpunkt)`: Admin ändert die Frist eines offenen Abends (muss vor Beginn liegen)
 - `auslosen()`, `finale_auslosen()`: Spielplan schreiben, nur Admin
 - `set_match_result()`, `confirm_match_result()`: Ergebnis eintragen und bestätigen
 - `absage_nach_ergebnis_sperren()` (Trigger): Absage nicht mehr möglich, sobald ein Ergebnis vorliegt
