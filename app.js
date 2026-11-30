@@ -6,7 +6,7 @@ import { abendPlaetze, bullFuer, offeneGleichstaende } from './src/abend.js?v=7'
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=10';
+import { APP_VERSION } from './src/version.js?v=11';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -1815,7 +1815,7 @@ async function ladeKalender() {
       localDate: a.datum,
       localTime: a.beginn.slice(0, 5),
       durationMinutes: a.zielzeit_min ?? 120,
-      summary: 'Spielabend Siedlerkeller',
+      summary: 'Siedler180',
       location: a.ort ?? 'Siedlerkeller',
       description: 'Spielabend',
     })));

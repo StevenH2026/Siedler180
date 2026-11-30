@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.1.6 · 30.11.2026
+- Kalenderdatei: Termine heißen jetzt „Siedler180“ (vorher „Spielabend Siedlerkeller“). Bereits importierte Termine ändern sich nicht.
+
 ## 1.1.5 · 28.11.2026
 - Anmeldeschluss standardmäßig 48 Stunden vor Beginn (vorher 24). Gilt für neu angelegte Abende; bestehende Fristen bleiben.
 - Verwaltung: Anmeldeschluss pro Abend änderbar („Frist speichern“), z. B. gemeinsame Frist für Abfragetermine.
