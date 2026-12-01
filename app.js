@@ -481,31 +481,6 @@ function zeichneAbend(abend, teilnahmen, spiele) {
     karte.append(gesperrt);
   }
 
-  if (adminModus) {
-    // Ausgelost wird nur in der Verwaltung (Zusagen, Boards, Turniermodus).
-    const zurVerwaltung = document.createElement('button');
-    zurVerwaltung.type = 'button';
-    zurVerwaltung.className = 'sekundaer';
-    zurVerwaltung.textContent = 'Verwaltung';
-    zurVerwaltung.addEventListener('click', () => { location.hash = `verwaltung/${abend.id}`; });
-    karte.append(zurVerwaltung);
-
-    const adminReihe = document.createElement('div');
-    adminReihe.className = 'knoepfe';
-    const zuruecksetzen = document.createElement('button');
-    zuruecksetzen.type = 'button';
-    zuruecksetzen.className = 'sekundaer';
-    zuruecksetzen.textContent = 'Spielplan zurücksetzen';
-    zuruecksetzen.addEventListener('click', () => spielplanZuruecksetzen(abend));
-    const absagen = document.createElement('button');
-    absagen.type = 'button';
-    absagen.className = 'sekundaer';
-    absagen.textContent = 'Abend absagen';
-    absagen.addEventListener('click', () => abendAbsagen(abend));
-    adminReihe.append(zuruecksetzen, absagen);
-    karte.append(adminReihe);
-  }
-
   if (!offen) {
     const zu = document.createElement('p');
     zu.className = 'hinweis';
@@ -524,6 +499,8 @@ function zeichneAbend(abend, teilnahmen, spiele) {
     karte.append(plan);
   }
   if (adminModus) {
+    // Einziger Admin-Knopf der Terminkarte. Auslosen, Spielplan zurücksetzen
+    // und Abend absagen stehen in der Verwaltung.
     const verwaltung = document.createElement('button');
     verwaltung.type = 'button';
     verwaltung.className = 'sekundaer';

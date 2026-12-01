@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.1.7 · 01.12.2026
+- Terminkarte (Admin): doppelter Knopf „Verwaltung“ entfernt. „Spielplan zurücksetzen“ und „Abend absagen“ stehen nur noch in der Verwaltung.
+
 ## 1.1.6 · 30.11.2026
 - Kalenderdatei: Termine heißen jetzt „Siedler180“ (vorher „Spielabend Siedlerkeller“). Bereits importierte Termine ändern sich nicht.
 
