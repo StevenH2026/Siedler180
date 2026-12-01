@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.1.8 · 01.12.2026
+- Auslosung Vorrunde: Boards werden so verteilt, dass jeder möglichst auf jedem Board spielt (vorher Board nach Reihenfolge, bei zwei Gruppen blieb jede Gruppe auf ihrem Board). Paarungen und Runden unverändert.
+
 ## 1.1.7 · 01.12.2026
 - Terminkarte (Admin): doppelter Knopf „Verwaltung“ entfernt. „Spielplan zurücksetzen“ und „Abend absagen“ stehen nur noch in der Verwaltung.
 

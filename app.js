@@ -1,12 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=11';
+import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=12';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende } from './src/abend.js?v=7';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=12';
+import { APP_VERSION } from './src/version.js?v=13';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -1669,7 +1669,7 @@ async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde =
   }
 
   const matches = plan.slots.flatMap((slot, i) =>
-    slot.map((m, j) => ({ group: m.group, runde: m.round, slot: i + 1, board: j + 1, a: m.a, b: m.b })),
+    slot.map((m, j) => ({ group: m.group, runde: m.round, slot: i + 1, board: m.board ?? j + 1, a: m.a, b: m.b })),
   );
 
   const { error: fehlerRpc } = await supabase.rpc('auslosen', { p_evening: abend.id, p_matches: matches });
@@ -1920,7 +1920,7 @@ $('leinwand-knopf').addEventListener('click', () => {
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=43', 'siedler180-rangliste');
+  window.open('rangliste.html?v=44', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

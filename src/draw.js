@@ -84,7 +84,108 @@ export function planEvening({
     const rueck = matches.map((m) => ({ group: m.group, round: m.round + runden, a: m.b, b: m.a }));
     slots = [...slots, ...packSlots(rueck, boards, rng)];
   }
+  slots = verteileBoards(slots, boards);
   return { ...summarize({ groups, slots, boards, minutesPerSlot, targetMinutes }), rueckrunde: mitRueckrunde };
+}
+
+/**
+ * Vergibt die Boards (Entscheidung 01.12.2026): Jeder Spieler soll möglichst auf jedem Board spielen.
+ * Runde für Runde werden die Spiele so auf die Boards gelegt, dass die Spieler möglichst auf ein
+ * Board kommen, auf dem sie noch selten standen. Paarungen und Runden bleiben unverändert;
+ * jedes Spiel bekommt die Eigenschaft `board`, die Runde ist danach nach Board sortiert.
+ * Eine Garantie gibt es nicht: Wer weniger Spiele als Boards hat, kann nicht überall spielen.
+ */
+export function verteileBoards(slots, boards) {
+  const zaehler = new Map(); // Spieler -> Array der Einsätze je Board
+  const anzahl = (p, b) => zaehler.get(p)?.[b] ?? 0;
+  const kosten = (m, b) => anzahl(m.a, b) ** 2 + anzahl(m.b, b) ** 2;
+  const erste = slots.map((slot) => {
+    let beste = null;
+    let besteKosten = Infinity;
+    const belegt = new Array(boards + 1).fill(false);
+    const wahl = [];
+    // Vollständige Suche bei wenigen Boards, sonst gierig (jedes Spiel nimmt das günstigste freie Board).
+    if (boards <= 8) {
+      const suche = (i, summe) => {
+        if (summe >= besteKosten) return;
+        if (i === slot.length) {
+          besteKosten = summe;
+          beste = wahl.slice();
+          return;
+        }
+        for (let b = 1; b <= boards; b++) {
+          if (belegt[b]) continue;
+          belegt[b] = true;
+          wahl.push(b);
+          // Kleiner Zuschlag je Boardnummer: bei Gleichstand die vorderen Boards.
+          suche(i + 1, summe + kosten(slot[i], b) + b * 1e-6);
+          wahl.pop();
+          belegt[b] = false;
+        }
+      };
+      suche(0, 0);
+    } else {
+      beste = slot.map((m) => {
+        let bb = 0;
+        for (let b = 1; b <= boards; b++) {
+          if (!belegt[b] && (bb === 0 || kosten(m, b) < kosten(m, bb))) bb = b;
+        }
+        belegt[bb] = true;
+        return bb;
+      });
+    }
+    const neu = slot.map((m, i) => ({ ...m, board: beste[i] }));
+    for (const m of neu) {
+      for (const p of [m.a, m.b]) {
+        if (!zaehler.has(p)) zaehler.set(p, new Array(boards + 1).fill(0));
+        zaehler.get(p)[m.board] += 1;
+      }
+    }
+    return neu;
+  });
+  return nachbessern(erste, boards).map((slot) => slot.slice().sort((x, y) => x.board - y.board));
+}
+
+// Gesamtkosten: je Spieler und Board die Anzahl der Einsätze zum Quadrat (Wiederholungen kosten mehr).
+function boardKosten(slots, boards) {
+  const z = new Map();
+  for (const slot of slots) for (const m of slot) for (const p of [m.a, m.b]) {
+    if (!z.has(p)) z.set(p, new Array(boards + 1).fill(0));
+    z.get(p)[m.board] += 1;
+  }
+  let summe = 0;
+  for (const arr of z.values()) for (const c of arr) summe += c * c;
+  return summe;
+}
+
+// Lokale Verbesserung über den ganzen Abend: innerhalb einer Runde zwei Spiele die Boards tauschen
+// lassen oder ein Spiel auf ein freies Board legen, solange das die Gesamtkosten senkt.
+function nachbessern(slots, boards) {
+  let aktuell = boardKosten(slots, boards);
+  for (let durchlauf = 0; durchlauf < 50; durchlauf++) {
+    let besser = false;
+    for (const slot of slots) {
+      for (let i = 0; i < slot.length; i++) {
+        for (let b = 1; b <= boards; b++) {
+          const alt = slot[i].board;
+          if (b === alt) continue;
+          const j = slot.findIndex((m) => m.board === b);
+          slot[i].board = b;
+          if (j >= 0) slot[j].board = alt;
+          const neu = boardKosten(slots, boards);
+          if (neu < aktuell) {
+            aktuell = neu;
+            besser = true;
+          } else {
+            slot[i].board = alt;
+            if (j >= 0) slot[j].board = b;
+          }
+        }
+      }
+    }
+    if (!besser) break;
+  }
+  return slots;
 }
 
 /**

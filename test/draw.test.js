@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planEvening, planFinale, roundRobin, gruppenAnzahl, turnierModi } from '../src/draw.js';
+import { planEvening, planFinale, roundRobin, gruppenAnzahl, turnierModi, verteileBoards } from '../src/draw.js';
 
 // Deterministischer Zufall für reproduzierbare Tests.
 function seeded(seed) {
@@ -237,4 +237,57 @@ test('Finale: Platz 1 zum Schluss, schlechtere Plätze zuerst', () => {
 test('Finale an einem Board: Rang 3, Rang 2, Rang 1', () => {
   const plan = planFinale({ rankGroups: [['A1', 'B1'], ['A2', 'B2'], ['A3', 'B3']], boards: 1, rng: seeded(4) });
   assert.deepEqual(plan.slots.map((sl) => sl[0].group), ['Finale Rang 3', 'Finale Rang 2', 'Finale Rang 1']);
+});
+
+// Boardverteilung (01.12.2026): jeder Spieler möglichst auf jedem Board.
+function boardsJeSpieler(plan) {
+  const m = new Map();
+  for (const slot of plan.slots) for (const s of slot) for (const p of [s.a, s.b]) {
+    if (!m.has(p)) m.set(p, { boards: new Set(), spiele: 0 });
+    m.get(p).boards.add(s.board);
+    m.get(p).spiele += 1;
+  }
+  return m;
+}
+
+test('Boards: jedes Spiel hat ein Board, in einer Runde kein Board doppelt', () => {
+  for (const [n, b] of [[5, 2], [6, 3], [9, 3], [12, 3], [17, 3]]) {
+    const plan = planEvening({ players: ids(n), boards: b, rng: seeded(3) });
+    for (const slot of plan.slots) {
+      const nummern = slot.map((s) => s.board);
+      assert.ok(nummern.every((x) => Number.isInteger(x) && x >= 1 && x <= b));
+      assert.equal(new Set(nummern).size, nummern.length);
+      assert.deepEqual(nummern, nummern.slice().sort((x, y) => x - y));
+    }
+  }
+});
+
+test('Boards: Verteilung ändert weder Paarungen noch Runden', () => {
+  const slots = [
+    [{ group: 'A', round: 1, a: 1, b: 2 }, { group: 'A', round: 1, a: 3, b: 4 }],
+    [{ group: 'A', round: 2, a: 1, b: 3 }, { group: 'A', round: 2, a: 2, b: 4 }],
+    [{ group: 'A', round: 3, a: 1, b: 4 }],
+  ];
+  const neu = verteileBoards(slots, 3);
+  assert.equal(neu.length, slots.length);
+  neu.forEach((slot, i) => {
+    const ohneBoard = slot.map(({ board, ...rest }) => JSON.stringify(rest)).sort();
+    assert.deepEqual(ohneBoard, slots[i].map((m) => JSON.stringify(m)).sort());
+  });
+});
+
+test('Boards: kleine Runde (5 oder 6 Spieler, eine Gruppe) bringt jeden auf jedes Board', () => {
+  for (const [n, b] of [[5, 2], [5, 3], [6, 2], [6, 3], [7, 3], [8, 2]]) {
+    for (let seed = 1; seed <= 30; seed++) {
+      const plan = planEvening({ players: ids(n), boards: b, gruppen: 1, rng: seeded(seed) });
+      for (const [p, x] of boardsJeSpieler(plan)) {
+        assert.equal(x.boards.size, Math.min(b, x.spiele), `${n} Spieler, ${b} Boards, Seed ${seed}: ${p}`);
+      }
+    }
+  }
+});
+
+test('Boards: zwei Gruppen bleiben nicht mehr auf festen Boards', () => {
+  const plan = planEvening({ players: ids(6), boards: 2, gruppen: 2, rueckrunde: true, rng: seeded(4) });
+  for (const [, x] of boardsJeSpieler(plan)) assert.equal(x.boards.size, 2);
 });
