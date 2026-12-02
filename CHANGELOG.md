@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.2.2 · 02.12.2026
+- Verwaltung: Spielmodus und Minuten je Spielrunde wirken sofort als Vorschau auf die Turniermodus-Vorschläge (Spiele, Dauer, passt/zu lang). Gespeichert wird mit „Modus speichern“ oder automatisch beim Auslosen.
+
 ## 1.2.1 · 02.12.2026
 - Spielmodus 301 Single Out ergänzt (Vorgabe 12 min je Spielrunde).
 - Admin: abgesagte Abende sind in der Terminliste ausgeblendet; „Abgesagte Abende anzeigen“ blendet sie zum Wiederöffnen ein. Für Spieler unverändert.

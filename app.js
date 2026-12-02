@@ -7,7 +7,7 @@ import { SPIELMODI, modusVon, modusLabel, minutenProRunde } from './src/spielmod
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=15';
+import { APP_VERSION } from './src/version.js?v=16';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -1363,7 +1363,18 @@ function anmeldeschlussZeile(abend) {
 }
 
 // Spielmodus und Dauer je Spielrunde (Entscheidung 02.12.2026). Die Dauer steuert die Zeitschätzung beim Auslosen.
-function spielmodusZeile(abend) {
+// Speichert Spielmodus und Dauer; minuten_pro_runde bleibt leer, wenn er der Vorgabe des Modus entspricht.
+async function speichereModus(abend, spielmodus, minuten) {
+  const vorgabe = SPIELMODI[spielmodus].minutenProRunde;
+  const werte = { spielmodus, minuten_pro_runde: minuten === vorgabe ? null : minuten };
+  const { error } = await supabase.from('evenings').update(werte).eq('id', abend.id);
+  if (!error) Object.assign(abend, werte);
+  return error;
+}
+
+// Spielmodus und Minuten je Spielrunde. Jede Änderung aktualisiert sofort die Turniermodus-Vorschläge
+// (Vorschau); gespeichert wird mit „Modus speichern“ oder automatisch beim Auslosen.
+function spielmodusZeile(abend, beiAenderung = () => {}) {
   const zeile = document.createElement('div');
   zeile.className = 'boards-zeile spielmodus-zeile';
   const modusLabelEl = document.createElement('label');
@@ -1383,22 +1394,39 @@ function spielmodusZeile(abend) {
   dauer.id = 'minuten-eingabe';
   dauer.value = String(minutenProRunde(abend));
   dauerLabel.append(dauer);
+  const hinweis = document.createElement('p');
+  hinweis.className = 'hinweis';
+  hinweis.hidden = true;
+  hinweis.textContent = 'Vorschau, noch nicht gespeichert. Wird mit „Modus speichern“ oder beim Auslosen übernommen.';
+
+  const minutenGueltig = () => {
+    const m = Number(dauer.value);
+    return Number.isInteger(m) && m >= 5 && m <= 90 ? m : null;
+  };
+  zeile.werte = () => ({ spielmodus: auswahl.value, minuten: minutenGueltig() });
+  zeile.geaendert = () => auswahl.value !== modusVon(abend) || minutenGueltig() !== minutenProRunde(abend);
+  const aktualisiere = () => {
+    hinweis.hidden = !zeile.geaendert();
+    beiAenderung();
+  };
   // Beim Wechsel des Modus die Vorgabe des neuen Modus vorschlagen.
-  auswahl.addEventListener('change', () => { dauer.value = String(SPIELMODI[auswahl.value].minutenProRunde); });
+  auswahl.addEventListener('change', () => {
+    dauer.value = String(SPIELMODI[auswahl.value].minutenProRunde);
+    aktualisiere();
+  });
+  dauer.addEventListener('input', aktualisiere);
+
   const speichern = document.createElement('button');
   speichern.type = 'button';
   speichern.className = 'sekundaer';
   speichern.textContent = 'Modus speichern';
   speichern.addEventListener('click', async () => {
-    const minuten = Number(dauer.value);
-    if (!Number.isInteger(minuten) || minuten < 5 || minuten > 90) {
+    const minuten = minutenGueltig();
+    if (minuten === null) {
       statusZeile.textContent = 'Minuten je Spielrunde: bitte eine ganze Zahl von 5 bis 90.';
       return;
     }
-    const vorgabe = SPIELMODI[auswahl.value].minutenProRunde;
-    const { error } = await supabase.from('evenings')
-      .update({ spielmodus: auswahl.value, minuten_pro_runde: minuten === vorgabe ? null : minuten })
-      .eq('id', abend.id);
+    const error = await speichereModus(abend, auswahl.value, minuten);
     if (error) {
       statusZeile.textContent = `Modus nicht gespeichert: ${error.message}`;
       return;
@@ -1406,7 +1434,7 @@ function spielmodusZeile(abend) {
     await route();
     statusZeile.textContent = `Spielmodus gespeichert: ${SPIELMODI[auswahl.value].label}, ${minuten} min je Spielrunde.`;
   });
-  zeile.append(modusLabelEl, dauerLabel, speichern);
+  zeile.append(modusLabelEl, dauerLabel, speichern, hinweis);
   return zeile;
 }
 
@@ -1466,11 +1494,14 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   const gruppenAuswahl = document.createElement('select');
   gruppenAuswahl.id = 'gruppen-auswahl';
   gruppenAuswahl.className = 'gruppen-auswahl';
+  // Spielmodus vor den Vorschlägen anlegen, damit seine Vorschau-Minuten die Schätzung steuern.
+  const modusZeile = ['gewertet', 'abgesagt'].includes(abend.status) ? null : spielmodusZeile(abend, () => fuelleGruppen());
+  const vorschauMinuten = () => modusZeile?.werte().minuten ?? minutenProRunde(abend);
   const fuelleGruppen = () => {
     let optionen = [];
     let fehler = null;
     try {
-      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1, minutesPerSlot: minutenProRunde(abend) });
+      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1, minutesPerSlot: vorschauMinuten() });
       if (optionen.length === 0) fehler = 'Für eine Auslosung braucht es mindestens 3 Zusagen.';
     } catch (e) {
       fehler = e.message;
@@ -1487,7 +1518,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
       // Vorschlag: mit wie vielen Boards ein Modus ins Zeitfenster passt (z. B. 4 Spieler an 1 Board).
       const jetzt = Number(boardsEingabe.value) || 1;
       const andere = [1, 2, 3, 4].filter((b) => b !== jetzt)
-        .map((b) => ({ b, modus: turnierModi({ players: zugesagtAnzahl, boards: b, minutesPerSlot: minutenProRunde(abend) }).find((o) => o.passt) }))
+        .map((b) => ({ b, modus: turnierModi({ players: zugesagtAnzahl, boards: b, minutesPerSlot: vorschauMinuten() }).find((o) => o.passt) }))
         .filter((x) => x.modus);
       fehler = `Kein Modus passt in ${ZIELZEIT.min - ZIELZEIT.toleranz}–${ZIELZEIT.max + ZIELZEIT.toleranz} min.`
         + (andere.length > 0
@@ -1501,7 +1532,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   fuelleGruppen();
 
   bereich.append(titel, meldung);
-  if (!['gewertet', 'abgesagt'].includes(abend.status)) bereich.append(spielmodusZeile(abend));
+  if (modusZeile) bereich.append(modusZeile);
   bereich.append(boardsZeile, gruppenZeile);
   if (['offen', 'geplant'].includes(abend.status)) bereich.append(anmeldeschlussZeile(abend));
 
@@ -1522,7 +1553,20 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   const ausgelost = spiele.length > 0;
   aus.disabled = ausgelost;
   if (ausgelost) aus.title = 'Schon ausgelost. Neu auslosen nur nach „Spielplan zurücksetzen“.';
-  aus.addEventListener('click', () => {
+  aus.addEventListener('click', async () => {
+    // Ungespeicherte Änderung am Spielmodus vor dem Auslosen übernehmen.
+    if (modusZeile?.geaendert()) {
+      const { spielmodus, minuten } = modusZeile.werte();
+      if (minuten === null) {
+        statusZeile.textContent = 'Minuten je Spielrunde: bitte eine ganze Zahl von 5 bis 90.';
+        return;
+      }
+      const error = await speichereModus(abend, spielmodus, minuten);
+      if (error) {
+        statusZeile.textContent = `Modus nicht gespeichert: ${error.message}`;
+        return;
+      }
+    }
     // Wert des Turniermodus: "<Gruppen>-h" (Hinrunde) oder "<Gruppen>-hr" (Hin- und Rückrunde).
     const [g, runde] = (gruppenAuswahl.value || '').split('-');
     const gruppen = Number(g) || null;
@@ -2022,7 +2066,7 @@ $('leinwand-knopf').addEventListener('click', () => {
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=46', 'siedler180-rangliste');
+  window.open('rangliste.html?v=47', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
