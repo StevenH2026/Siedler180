@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
+import { starteAvatarSchmuck } from './src/avatar.js?v=1';
 import { SPIELMODI, modusVon, modusKurz, finaleAbweichend } from './src/spielmodus.js?v=3';
 import { gruppenTabellen, abendPlaetze, rundenStand, finaleUebersicht, ergebnisListe, offeneGleichstaende, bullFuer } from './src/abend.js?v=9';
 
@@ -525,6 +526,20 @@ $('wechsel').addEventListener('change', (e) => {
   speichereEinstellung();
   starteWechsel();
 });
+
+// Profilbilder (seit 1.3.0): einmal laden und alle 5 Minuten erneuern, nicht bei jeder Aktualisierung.
+// Am Abend vor Ort erscheinen alle Namen mit Bild; die Gesamtrangliste enthält ohnehin nur Spieler mit Zustimmung.
+const leinwandBilder = new Map();
+const leinwandSchmuck = starteAvatarSchmuck(document.body, (name) => leinwandBilder.get(name) ?? null);
+async function ladeLeinwandBilder() {
+  const { data, error } = await supabase.from('profiles').select('anzeigename, avatar').not('avatar', 'is', null);
+  if (error) return;
+  leinwandBilder.clear();
+  for (const p of data) if (p.anzeigename && p.avatar) leinwandBilder.set(p.anzeigename, p.avatar);
+  leinwandSchmuck();
+}
+ladeLeinwandBilder().catch(() => {});
+setInterval(() => ladeLeinwandBilder().catch(() => {}), 5 * 60 * 1000);
 
 ladenSicher();
 setInterval(ladenSicher, AKTUALISIEREN_SEKUNDEN * 1000);

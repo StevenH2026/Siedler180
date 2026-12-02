@@ -2,7 +2,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { abendPlaetze } from './src/abend.js?v=9';
-import { APP_VERSION } from './src/version.js?v=21';
+import { APP_VERSION } from './src/version.js?v=22';
+import { starteAvatarSchmuck } from './src/avatar.js?v=1';
 
 // Gleiche Sitzung wie in der App: das Fenster teilt den Speicher mit dem Hauptfenster.
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -63,7 +64,7 @@ async function laden() {
   const [evenResult, matchResult, profilResult] = await Promise.all([
     supabase.from('evenings').select('id, datum, beginn_at, ort, status').order('beginn_at'),
     supabase.from('matches').select('id, evening_id, group_name, runde, spieler_a, spieler_b, legs_a, legs_b, bestaetigt_von'),
-    supabase.from('profiles').select('id, anzeigename, rangliste_optin'),
+    supabase.from('profiles').select('id, anzeigename, rangliste_optin, avatar'),
   ]);
   const bullResult = await supabase.from('ausbullen').select('evening_id, group_name, player_id, rang');
   for (const r of [evenResult, matchResult, profilResult, bullResult]) {
@@ -79,6 +80,9 @@ async function laden() {
   // anonym, damit die Plätze stimmen. Die Gesamtrangliste zeigt nur Spieler mit Zustimmung.
   const mitAlias = new Set(profilResult.data.filter((p) => p.anzeigename && p.rangliste_optin).map((p) => p.id));
   const namen = new Map(profilResult.data.map((p) => [p.id, mitAlias.has(p.id) ? p.anzeigename : 'ohne Freigabe']));
+  // Profilbilder nur für Spieler mit Zustimmung (seit 1.3.0).
+  const bilder = new Map(profilResult.data.filter((p) => mitAlias.has(p.id) && p.avatar).map((p) => [p.anzeigename, p.avatar]));
+  starteAvatarSchmuck($('app'), (name) => bilder.get(name) ?? null);
 
   $('status').textContent = '';
   zeichneAbendRangliste(evenings, matches, namen);

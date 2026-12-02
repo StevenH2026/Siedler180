@@ -7,7 +7,8 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=21';
+import { APP_VERSION } from './src/version.js?v=22';
+import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -110,6 +111,33 @@ async function istAdmin() {
 // Zustimmung zur Rangliste (Entscheidung 01.12.2026): setzt nur der Spieler selbst, nie der Admin für alle.
 let meinOptin = false;
 let meinAlias = null;
+
+// Profilbilder aller Spieler (Name -> Data-URL). Namen sind eindeutig.
+const avatarNachName = new Map();
+let meinAvatar = null;
+let avatarSchmuckNeu = () => {};
+let avatarNeu = null; // ausgewähltes, noch nicht gespeichertes Bild
+
+async function ladeAvatare() {
+  const { data, error } = await supabase.from('profiles').select('id, anzeigename, avatar').not('avatar', 'is', null);
+  if (error) return; // Bilder sind Beiwerk: Fehler nicht anzeigen
+  avatarNachName.clear();
+  for (const p of data) if (p.anzeigename && p.avatar) avatarNachName.set(p.anzeigename, p.avatar);
+  meinAvatar = data.find((p) => p.id === userId)?.avatar ?? null;
+  zeigeMeinAvatar();
+  avatarSchmuckNeu();
+}
+
+function zeigeMeinAvatar() {
+  const bild = avatarNeu ?? meinAvatar;
+  $('gruss-avatar').hidden = !meinAvatar;
+  if (meinAvatar) $('gruss-avatar').src = meinAvatar;
+  $('avatar-vorschau').hidden = !bild;
+  if (bild) $('avatar-vorschau').src = bild;
+  $('avatar-leer').hidden = Boolean(bild);
+  $('avatar-entfernen').hidden = !meinAvatar || Boolean(avatarNeu);
+  $('avatar-speichern').disabled = !avatarNeu;
+}
 
 function zeigeAlias(alias, optin = meinOptin) {
   meinAlias = alias ?? null;
@@ -2099,12 +2127,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=57', 'siedler180-leinwand');
+  window.open('leinwand.html?v=58', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=52', 'siedler180-rangliste');
+  window.open('rangliste.html?v=53', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
@@ -2220,6 +2248,7 @@ async function aktualisiereOberflaeche(session) {
   try {
     const profil = await ladeProfil(userId);
     zeigeAlias(profil.anzeigename, profil.rangliste_optin);
+    ladeAvatare().catch(() => {});
     adminModus = await istAdmin();
     $('admin-hinweis').hidden = !adminModus;
     await route();
@@ -2298,6 +2327,52 @@ $('alias-form').addEventListener('submit', async (ev) => {
   }
   zeigeAlias(alias, optin);
   $('alias-status').textContent = 'Gespeichert.';
+});
+
+avatarSchmuckNeu = starteAvatarSchmuck($('app'), (name) => avatarNachName.get(name) ?? null);
+
+$('avatar-datei').addEventListener('change', async (ev) => {
+  const datei = ev.target.files?.[0];
+  $('avatar-status').textContent = '';
+  if (!datei) return;
+  try {
+    avatarNeu = await bildVerkleinern(datei);
+    $('avatar-status').textContent = 'Vorschau. Mit „Bild speichern“ übernehmen.';
+  } catch (e) {
+    avatarNeu = null;
+    $('avatar-status').textContent = e.message;
+  }
+  zeigeMeinAvatar();
+});
+
+$('avatar-speichern').addEventListener('click', async () => {
+  if (!avatarNeu) return;
+  if (!meinAlias) {
+    $('avatar-status').textContent = 'Bitte zuerst einen Spielernamen speichern.';
+    return;
+  }
+  const { error } = await supabase.from('profiles').update({ avatar: avatarNeu }).eq('id', userId);
+  if (error) {
+    $('avatar-status').textContent = `Bild nicht gespeichert: ${error.message}`;
+    return;
+  }
+  avatarNeu = null;
+  $('avatar-datei').value = '';
+  $('avatar-status').textContent = 'Bild gespeichert.';
+  await ladeAvatare();
+});
+
+$('avatar-entfernen').addEventListener('click', async () => {
+  if (!confirm('Profilbild entfernen?')) return;
+  const { error } = await supabase.from('profiles').update({ avatar: null }).eq('id', userId);
+  if (error) {
+    $('avatar-status').textContent = `Entfernen fehlgeschlagen: ${error.message}`;
+    return;
+  }
+  $('avatar-status').textContent = 'Bild entfernt.';
+  // Schon gezeichnete Bilder verschwinden beim nächsten Neuzeichnen.
+  await ladeAvatare();
+  await route();
 });
 
 $('optin-ja').addEventListener('click', async () => {

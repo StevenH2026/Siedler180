@@ -1,5 +1,10 @@
 # Changelog Siedler180
 
+## 1.3.0 · 02.12.2026
+- Profilbild: Unter „Profil und Spielername“ kann jeder ein Foto oder einen Avatar hochladen (wird auf dem Gerät auf 160 × 160 Pixel zugeschnitten), ersetzen oder entfernen.
+- Das Bild erscheint automatisch neben dem Spielernamen: Begrüßung, Spielplan und Paarungen, Gruppentabellen, Teilnehmerliste, Leinwand, Ranglisten (dort nur mit Zustimmung zur Rangliste).
+- Datenschutzerklärung um das Profilbild ergänzt.
+
 ## 1.2.7 · 02.12.2026
 - Impressum: vollständiger Vorstand nach § 26 BGB laut Satzung (Vorsitzender, stellvertretender Vorsitzender, Hauptkassiererin).
 
