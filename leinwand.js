@@ -182,11 +182,12 @@ async function ladeGesamt() {
   const [ev, ma, pr] = await Promise.all([
     supabase.from('evenings').select('id, datum, status').eq('status', 'gewertet'),
     supabase.from('matches').select('evening_id, spieler_a, spieler_b, legs_a, legs_b, bestaetigt_von'),
-    supabase.from('profiles').select('id, anzeigename'),
+    supabase.from('profiles').select('id, anzeigename, rangliste_optin'),
   ]);
   for (const r of [ev, ma, pr]) if (r.error) throw r.error;
   const namen = new Map(pr.data.map((p) => [p.id, p.anzeigename ?? 'Unbekannt']));
-  const mitAlias = new Set(pr.data.filter((p) => p.anzeigename).map((p) => p.id));
+  // Gesamtrangliste nur mit Zustimmung der Spieler (seit 1.2.5).
+  const mitAlias = new Set(pr.data.filter((p) => p.anzeigename && p.rangliste_optin).map((p) => p.id));
   const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
   const evenings = ev.data.map((e) => ({
     id: e.id,

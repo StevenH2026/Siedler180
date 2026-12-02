@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { abendPlaetze } from './src/abend.js?v=9';
-import { APP_VERSION } from './src/version.js?v=18';
+import { APP_VERSION } from './src/version.js?v=19';
 
 // Gleiche Sitzung wie in der App: das Fenster teilt den Speicher mit dem Hauptfenster.
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -63,7 +63,7 @@ async function laden() {
   const [evenResult, matchResult, profilResult] = await Promise.all([
     supabase.from('evenings').select('id, datum, beginn_at, ort, status').order('beginn_at'),
     supabase.from('matches').select('id, evening_id, group_name, runde, spieler_a, spieler_b, legs_a, legs_b, bestaetigt_von'),
-    supabase.from('profiles').select('id, anzeigename'),
+    supabase.from('profiles').select('id, anzeigename, rangliste_optin'),
   ]);
   const bullResult = await supabase.from('ausbullen').select('evening_id, group_name, player_id, rang');
   for (const r of [evenResult, matchResult, profilResult, bullResult]) {
@@ -75,8 +75,10 @@ async function laden() {
   const evenings = evenResult.data;
   const matches = matchResult.data;
   bullAlle = bullResult.data.map((b) => ({ evening_id: b.evening_id, group_name: b.group_name, spieler: b.player_id, rang: b.rang }));
-  const namen = new Map(profilResult.data.map((p) => [p.id, p.anzeigename ?? 'Unbekannt']));
-  const mitAlias = new Set(profilResult.data.filter((p) => p.anzeigename).map((p) => p.id));
+  // Nur Spieler mit Zustimmung erscheinen mit Namen (seit 1.2.5); in der Abend-Rangliste bleiben die anderen
+  // anonym, damit die Plätze stimmen. Die Gesamtrangliste zeigt nur Spieler mit Zustimmung.
+  const mitAlias = new Set(profilResult.data.filter((p) => p.anzeigename && p.rangliste_optin).map((p) => p.id));
+  const namen = new Map(profilResult.data.map((p) => [p.id, mitAlias.has(p.id) ? p.anzeigename : 'ohne Freigabe']));
 
   $('status').textContent = '';
   zeichneAbendRangliste(evenings, matches, namen);

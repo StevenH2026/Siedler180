@@ -1,5 +1,9 @@
 # Changelog Siedler180
 
+## 1.2.5 · 02.12.2026
+- Zustimmung zur Rangliste: Unter „Profil und Spielername“ setzt jeder selbst das Häkchen „Mit meinem Spielernamen in den Ranglisten erscheinen“ (jederzeit änderbar, Zeitpunkt der Zustimmung wird gespeichert). Solange es fehlt, zeigt die Startseite einen Hinweis mit „Ja, mit meinem Spielernamen“.
+- Gesamtrangliste (App und Leinwand) zeigt nur Spieler mit Zustimmung; in der Abend-Rangliste erscheinen die anderen als „ohne Freigabe“. Spielplan und Ergebnisse am Abend bleiben für alle mit Namen.
+
 ## 1.2.4 · 02.12.2026
 - Spielmodus fürs Finale: Bei Gruppen + Finale kann das Finale in einem anderen Modus laufen als die Vorrunde (z. B. Vorrunde 501 Single Out, Finale 501 Double Out). Verwaltung: Auswahl „Finale“ (Standard: wie Vorrunde). Die Zeitschätzung rechnet das Finale mit der Vorgabe seines Modus.
 - Terminkarte, Spielplan und Leinwand zeigen beide Modi, wenn sie sich unterscheiden.

@@ -7,7 +7,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=18';
+import { APP_VERSION } from './src/version.js?v=19';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -94,7 +94,7 @@ function zeitText(iso) {
 async function ladeProfil(id) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('anzeigename')
+    .select('anzeigename, rangliste_optin')
     .eq('id', id)
     .single();
   if (error) throw error;
@@ -107,10 +107,19 @@ async function istAdmin() {
   return data === true;
 }
 
-function zeigeAlias(alias) {
+// Zustimmung zur Rangliste (Entscheidung 01.12.2026): setzt nur der Spieler selbst, nie der Admin für alle.
+let meinOptin = false;
+let meinAlias = null;
+
+function zeigeAlias(alias, optin = meinOptin) {
+  meinAlias = alias ?? null;
+  meinOptin = Boolean(optin);
   $('alias').value = alias ?? '';
+  $('rangliste-optin').checked = meinOptin;
   $('gruss').textContent = alias ? `Hallo ${alias}` : 'Willkommen';
-  $('ranglisten-hinweis').hidden = Boolean(alias);
+  $('ranglisten-hinweis').hidden = Boolean(alias) && meinOptin;
+  // Hinweis auf der Startseite, solange die Zustimmung fehlt.
+  $('optin-banner').hidden = meinOptin;
   // Ohne Spielernamen bleibt der Bereich offen, damit er nicht übersehen wird.
   $('profil').open = !alias;
 }
@@ -2090,12 +2099,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=55', 'siedler180-leinwand');
+  window.open('leinwand.html?v=56', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=49', 'siedler180-rangliste');
+  window.open('rangliste.html?v=50', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
@@ -2210,7 +2219,7 @@ async function aktualisiereOberflaeche(session) {
   zeige('profile');
   try {
     const profil = await ladeProfil(userId);
-    zeigeAlias(profil.anzeigename);
+    zeigeAlias(profil.anzeigename, profil.rangliste_optin);
     adminModus = await istAdmin();
     $('admin-hinweis').hidden = !adminModus;
     await route();
@@ -2271,9 +2280,14 @@ $('alias-form').addEventListener('submit', async (ev) => {
     return;
   }
 
+  const optin = $('rangliste-optin').checked;
+  const werte = { anzeigename: alias, rangliste_optin: optin };
+  // Zeitpunkt der Zustimmung festhalten; beim Zurücknehmen löschen.
+  if (optin && !meinOptin) werte.einwilligung_am = new Date().toISOString();
+  if (!optin) werte.einwilligung_am = null;
   const { error } = await supabase
     .from('profiles')
-    .update({ anzeigename: alias })
+    .update(werte)
     .eq('id', userId);
 
   if (error) {
@@ -2282,8 +2296,29 @@ $('alias-form').addEventListener('submit', async (ev) => {
       : `Speichern fehlgeschlagen: ${error.message}`;
     return;
   }
-  zeigeAlias(alias);
+  zeigeAlias(alias, optin);
   $('alias-status').textContent = 'Gespeichert.';
+});
+
+$('optin-ja').addEventListener('click', async () => {
+  // Ohne Spielernamen erst den Namen wählen lassen; das Häkchen ist dort schon gesetzt.
+  if (!meinAlias) {
+    $('profil').open = true;
+    $('rangliste-optin').checked = true;
+    $('alias').focus();
+    $('alias-status').textContent = 'Bitte zuerst einen Spielernamen wählen und speichern.';
+    return;
+  }
+  const { error } = await supabase
+    .from('profiles')
+    .update({ rangliste_optin: true, einwilligung_am: new Date().toISOString() })
+    .eq('id', userId);
+  if (error) {
+    $('optin-status').textContent = `Zustimmung nicht gespeichert: ${error.message}`;
+    return;
+  }
+  zeigeAlias(meinAlias, true);
+  $('optin-status').textContent = 'Danke! Du erscheinst jetzt mit deinem Spielernamen in der Rangliste. Ändern kannst du das unter „Profil und Spielername“.';
 });
 
 $('logout').addEventListener('click', async () => {
