@@ -5,6 +5,7 @@ export const SPIELMODI = {
   '501do': { label: '501 Double Out', kurz: '501 DO', minutenProRunde: 25 },
   '301do': { label: '301 Double Out', kurz: '301 DO', minutenProRunde: 20 },
   '501so': { label: '501 Single Out', kurz: '501 SO', minutenProRunde: 15 },
+  '301so': { label: '301 Single Out', kurz: '301 SO', minutenProRunde: 12 },
 };
 
 export const STANDARD_MODUS = '501do';

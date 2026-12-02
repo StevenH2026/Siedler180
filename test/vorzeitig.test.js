@@ -37,6 +37,7 @@ test('Spielmodus: Vorgabe 501 DO, eigene Dauer geht vor', () => {
   assert.equal(minutenProRunde({}), 25);
   assert.equal(minutenProRunde({ spielmodus: '301do' }), 20);
   assert.equal(minutenProRunde({ spielmodus: '501so' }), 15);
+  assert.equal(minutenProRunde({ spielmodus: '301so' }), 12);
   assert.equal(minutenProRunde({ spielmodus: '501do', minuten_pro_runde: 30 }), 30);
   assert.equal(minutenProRunde({ spielmodus: 'xyz', minuten_pro_runde: 200 }), 25);
   assert.equal(modusLabel({ spielmodus: '301do' }), '301 Double Out, Best of 3 Legs');

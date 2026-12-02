@@ -3,11 +3,11 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=12';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=9';
-import { SPIELMODI, modusVon, modusLabel, minutenProRunde } from './src/spielmodus.js?v=1';
+import { SPIELMODI, modusVon, modusLabel, minutenProRunde } from './src/spielmodus.js?v=2';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=14';
+import { APP_VERSION } from './src/version.js?v=15';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -29,6 +29,7 @@ $('version').textContent = APP_VERSION;
 let userId = null;
 let adminModus = false;
 let gewaehlterAbend = null;
+let abgesagteZeigen = false; // Admin: abgesagte Abende standardmäßig ausgeblendet (seit 1.2.1)
 let equipmentOffenFuer = null; // { id, schalter }: schalter=true bei "Nur Equipment", false bei "Mitbringen angeben"
 
 const EQUIPMENT_ARTEN = [['board', 'Board'], ['surround', 'Surround'], ['beleuchtung', 'Beleuchtung'], ['teppich', 'Teppich']];
@@ -645,6 +646,11 @@ async function zeichneAbende() {
     if (vorbei && !adminModus) return false;
     return true;
   });
+  // Admin: abgesagte Abende nur auf Wunsch (Spieler sehen sie wie bisher bis 18 Stunden nach Beginn).
+  const abgesagteAdmin = adminModus ? sichtbar.filter((a) => a.status === 'abgesagt') : [];
+  if (adminModus && !abgesagteZeigen) {
+    for (const a of abgesagteAdmin) sichtbar.splice(sichtbar.indexOf(a), 1);
+  }
   const abende = sichtbar.filter((a) => !ausgeblendet.has(a.id));
   const liste = $('abend-liste');
   // Geöffnete „Anderes Ergebnis melden“-Bereiche beim Neuzeichnen offen halten.
@@ -664,6 +670,19 @@ async function zeichneAbende() {
       zeichneAbende();
     });
     liste.append(zurueck);
+  }
+  if (abgesagteAdmin.length > 0) {
+    const umschalten = document.createElement('button');
+    umschalten.type = 'button';
+    umschalten.className = 'sekundaer';
+    umschalten.textContent = abgesagteZeigen
+      ? 'Abgesagte Abende ausblenden'
+      : `Abgesagte Abende anzeigen (${abgesagteAdmin.length})`;
+    umschalten.addEventListener('click', () => {
+      abgesagteZeigen = !abgesagteZeigen;
+      zeichneAbende();
+    });
+    liste.append(umschalten);
   }
   if (abende.length === 0) return;
 
@@ -1998,12 +2017,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=53', 'siedler180-leinwand');
+  window.open('leinwand.html?v=54', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=45', 'siedler180-rangliste');
+  window.open('rangliste.html?v=46', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

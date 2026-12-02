@@ -1,5 +1,9 @@
 # Changelog Siedler180
 
+## 1.2.1 · 02.12.2026
+- Spielmodus 301 Single Out ergänzt (Vorgabe 12 min je Spielrunde).
+- Admin: abgesagte Abende sind in der Terminliste ausgeblendet; „Abgesagte Abende anzeigen“ blendet sie zum Wiederöffnen ein. Für Spieler unverändert.
+
 ## 1.2.0 · 02.12.2026
 Erkenntnisse aus dem ersten Spielabend (01.12.).
 - Spielmodus pro Abend: 501 Double Out (Standard), 301 Double Out oder 501 Single Out, jeweils Best of 3 Legs. Steht in der Terminkarte, im Spielplan und auf der Leinwand.
