@@ -207,3 +207,29 @@ export function offeneGleichstaende(spiele, bull = []) {
   }
   return ergebnis;
 }
+
+/**
+ * Abend vorzeitig beenden (Entscheidung 02.12.2026): Es zählen nur vollständig gespielte Runden
+ * (Gruppe + Runde, alle Spiele bestätigt). Eine angefangene, aber nicht fertige Runde verhindert das Beenden.
+ * Gleiche Regel wie die Datenbankfunktion abend_vorzeitig_beenden.
+ * @returns {{moeglich: boolean, grund: string|null, angefangen: string[], wegfallend: number, bleibend: number}}
+ */
+export function vorzeitigBeenden(spiele) {
+  const runden = new Map();
+  for (const s of spiele) {
+    const k = `${s.group_name}\u0000${s.runde}`;
+    if (!runden.has(k)) runden.set(k, { gruppe: s.group_name, runde: s.runde, spiele: [] });
+    runden.get(k).spiele.push(s);
+  }
+  const angefangen = [...runden.values()]
+    .filter((r) => r.spiele.some((s) => s.legs_a !== null && s.legs_a !== undefined) && r.spiele.some((s) => !s.bestaetigt_von))
+    .sort((x, y) => x.gruppe.localeCompare(y.gruppe) || x.runde - y.runde)
+    .map((r) => `${r.gruppe}, Runde ${r.runde}`);
+  const bleibend = spiele.filter((s) => s.bestaetigt_von).length;
+  const wegfallend = spiele.length - bleibend;
+  let grund = null;
+  if (bleibend === 0) grund = 'Noch kein bestätigtes Ergebnis. Ohne Ergebnisse bitte „Abend absagen“.';
+  else if (wegfallend === 0) grund = 'Alle Spiele sind gespielt. Einfach „Abend werten“.';
+  else if (angefangen.length > 0) grund = `Angefangene Runde: ${angefangen.join('; ')}. Erst fertig spielen oder dort die Ergebnisse zurücksetzen.`;
+  return { moeglich: grund === null, grund, angefangen, wegfallend, bleibend };
+}

@@ -2,11 +2,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=12';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
-import { abendPlaetze, bullFuer, offeneGleichstaende } from './src/abend.js?v=7';
+import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=9';
+import { SPIELMODI, modusVon, modusLabel, minutenProRunde } from './src/spielmodus.js?v=1';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=13';
+import { APP_VERSION } from './src/version.js?v=14';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -118,7 +119,7 @@ function zeigeAlias(alias) {
 async function ladeAbende() {
   const { data: abende, error } = await supabase
     .from('evenings')
-    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand')
+    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, minuten_pro_runde, vorzeitig_beendet_am')
     .in('status', adminModus ? ['offen', 'geplant', 'gewertet', 'abgesagt'] : ['offen', 'geplant', 'gewertet'])
     .order('beginn_at');
   if (error) throw error;
@@ -417,7 +418,7 @@ function zeichneAbend(abend, teilnahmen, spiele) {
 
   const status = document.createElement('p');
   status.className = 'hinweis';
-  status.textContent = `Zugesagt: ${zugesagt.length}`;
+  status.textContent = `Zugesagt: ${zugesagt.length} · Spielmodus: ${modusLabel(abend)}`;
   karte.append(status);
   if (eigene?.status === 'abgesagt' && !adminModus) karte.append(entfernenKnopf(abend));
 
@@ -611,7 +612,7 @@ function zeichneKompakt(abend, teilnahmen, spiele) {
   karte.append(badgeElement(statusFuer(abend, teilnahmen, spiele)));
   const info = document.createElement('p');
   info.className = 'hinweis';
-  info.textContent = `Zugesagt: ${zugesagt}`;
+  info.textContent = `Zugesagt: ${zugesagt} · ${SPIELMODI[modusVon(abend)].kurz}`;
   karte.append(info);
 
   const anzeigen = document.createElement('button');
@@ -697,7 +698,7 @@ function zeichneAusgelost(abend, spiele, teilnahmen) {
 
   const info = document.createElement('p');
   info.className = 'hinweis';
-  info.textContent = `${abend.ort ?? 'Siedlerkeller'} · ${boardsFuer(abend.id, teilnahmen)} Boards gemeldet`;
+  info.textContent = `${abend.ort ?? 'Siedlerkeller'} · ${boardsFuer(abend.id, teilnahmen)} Boards gemeldet · ${modusLabel(abend)}`;
   karte.append(info);
 
   const eigene = gruppenphase(spiele).find((s) => s.evening_id === abend.id && (s.spieler_a === userId || s.spieler_b === userId));
@@ -867,7 +868,7 @@ async function zeichnePlan(abendId, ansicht = 'plan') {
     return;
   }
   const vorsatz = alsVerwaltung ? 'Verwaltung · ' : alsErgebnisse ? 'Ergebnisse · ' : '';
-  $('plan-titel').textContent = `${vorsatz}${zeitText(abend.beginn_at)} · ${abend.ort ?? 'Siedlerkeller'}`;
+  $('plan-titel').textContent = `${vorsatz}${zeitText(abend.beginn_at)} · ${abend.ort ?? 'Siedlerkeller'} · ${SPIELMODI[modusVon(abend)].kurz}`;
 
   const eigene = spiele.filter((s) => s.evening_id === abend.id);
 
@@ -1217,7 +1218,9 @@ function zeichneFinaleVerwaltung(abend, spiele) {
   // Ein Finale gibt es nur mit mindestens zwei Vorrundengruppen.
   const mehrereGruppen = new Set(gruppen.map((s) => s.group_name)).size >= 2;
   const gleichstand = offeneGleichstaende(gruppen, aktuellerBull);
-  const finaleMoeglich = mehrereGruppen && gruppen.every((s) => s.bestaetigt_von) && gleichstand.length === 0;
+  // Nach „Abend vorzeitig beenden“ gibt es kein Finale mehr; Platz des Abends nach Legs.
+  const finaleMoeglich = mehrereGruppen && !abend.vorzeitig_beendet_am
+    && gruppen.every((s) => s.bestaetigt_von) && gleichstand.length === 0;
   const knopf = document.createElement('button');
   knopf.type = 'button';
   knopf.textContent = finale.length > 0 ? 'Finale neu auslosen' : 'Finale auslosen';
@@ -1340,6 +1343,83 @@ function anmeldeschlussZeile(abend) {
   return zeile;
 }
 
+// Spielmodus und Dauer je Spielrunde (Entscheidung 02.12.2026). Die Dauer steuert die Zeitschätzung beim Auslosen.
+function spielmodusZeile(abend) {
+  const zeile = document.createElement('div');
+  zeile.className = 'boards-zeile spielmodus-zeile';
+  const modusLabelEl = document.createElement('label');
+  modusLabelEl.textContent = 'Spielmodus';
+  const auswahl = document.createElement('select');
+  auswahl.id = 'spielmodus-auswahl';
+  for (const [wert, m] of Object.entries(SPIELMODI)) auswahl.append(new Option(m.label, wert));
+  auswahl.value = modusVon(abend);
+  modusLabelEl.append(auswahl);
+  const dauerLabel = document.createElement('label');
+  dauerLabel.textContent = 'Minuten je Spielrunde';
+  const dauer = document.createElement('input');
+  dauer.type = 'number';
+  dauer.min = '5';
+  dauer.max = '90';
+  dauer.step = '1';
+  dauer.id = 'minuten-eingabe';
+  dauer.value = String(minutenProRunde(abend));
+  dauerLabel.append(dauer);
+  // Beim Wechsel des Modus die Vorgabe des neuen Modus vorschlagen.
+  auswahl.addEventListener('change', () => { dauer.value = String(SPIELMODI[auswahl.value].minutenProRunde); });
+  const speichern = document.createElement('button');
+  speichern.type = 'button';
+  speichern.className = 'sekundaer';
+  speichern.textContent = 'Modus speichern';
+  speichern.addEventListener('click', async () => {
+    const minuten = Number(dauer.value);
+    if (!Number.isInteger(minuten) || minuten < 5 || minuten > 90) {
+      statusZeile.textContent = 'Minuten je Spielrunde: bitte eine ganze Zahl von 5 bis 90.';
+      return;
+    }
+    const vorgabe = SPIELMODI[auswahl.value].minutenProRunde;
+    const { error } = await supabase.from('evenings')
+      .update({ spielmodus: auswahl.value, minuten_pro_runde: minuten === vorgabe ? null : minuten })
+      .eq('id', abend.id);
+    if (error) {
+      statusZeile.textContent = `Modus nicht gespeichert: ${error.message}`;
+      return;
+    }
+    await route();
+    statusZeile.textContent = `Spielmodus gespeichert: ${SPIELMODI[auswahl.value].label}, ${minuten} min je Spielrunde.`;
+  });
+  zeile.append(modusLabelEl, dauerLabel, speichern);
+  return zeile;
+}
+
+// Abend vorzeitig beenden (Entscheidung 02.12.2026): nur vollständige Runden zählen, offene Paarungen fallen weg.
+function vorzeitigKnopf(abend, spiele) {
+  const knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.className = 'sekundaer';
+  if (abend.vorzeitig_beendet_am) {
+    knopf.textContent = 'Vorzeitig beendet';
+    knopf.disabled = true;
+    knopf.title = 'Offene Paarungen sind entfernt. Jetzt „Abend werten“.';
+    return knopf;
+  }
+  knopf.textContent = 'Abend vorzeitig beenden';
+  const pruefung = vorzeitigBeenden(spiele);
+  knopf.disabled = !pruefung.moeglich;
+  if (pruefung.grund) knopf.title = pruefung.grund;
+  knopf.addEventListener('click', async () => {
+    if (!confirm(`Abend vorzeitig beenden? Es zählen die ${pruefung.bleibend} gespielten Spiele aus vollständigen Runden. `
+      + `${pruefung.wegfallend} offene Paarungen werden gelöscht. Danach „Abend werten“.`)) return;
+    const { data, error } = await supabase.rpc('abend_vorzeitig_beenden', { p_evening: abend.id });
+    if (error) {
+      statusZeile.textContent = `Beenden fehlgeschlagen: ${error.message}`;
+      return;
+    }
+    await route();
+    statusZeile.textContent = `Abend vorzeitig beendet, ${data} offene Paarungen entfernt. Jetzt „Abend werten“.`;
+  });
+  return knopf;
+}
+
 function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   const bereich = document.createElement('div');
   bereich.className = 'admin-bereich';
@@ -1371,7 +1451,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
     let optionen = [];
     let fehler = null;
     try {
-      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1 });
+      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1, minutesPerSlot: minutenProRunde(abend) });
       if (optionen.length === 0) fehler = 'Für eine Auslosung braucht es mindestens 3 Zusagen.';
     } catch (e) {
       fehler = e.message;
@@ -1388,7 +1468,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
       // Vorschlag: mit wie vielen Boards ein Modus ins Zeitfenster passt (z. B. 4 Spieler an 1 Board).
       const jetzt = Number(boardsEingabe.value) || 1;
       const andere = [1, 2, 3, 4].filter((b) => b !== jetzt)
-        .map((b) => ({ b, modus: turnierModi({ players: zugesagtAnzahl, boards: b }).find((o) => o.passt) }))
+        .map((b) => ({ b, modus: turnierModi({ players: zugesagtAnzahl, boards: b, minutesPerSlot: minutenProRunde(abend) }).find((o) => o.passt) }))
         .filter((x) => x.modus);
       fehler = `Kein Modus passt in ${ZIELZEIT.min - ZIELZEIT.toleranz}–${ZIELZEIT.max + ZIELZEIT.toleranz} min.`
         + (andere.length > 0
@@ -1401,7 +1481,9 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   boardsEingabe.addEventListener('input', fuelleGruppen);
   fuelleGruppen();
 
-  bereich.append(titel, meldung, boardsZeile, gruppenZeile);
+  bereich.append(titel, meldung);
+  if (!['gewertet', 'abgesagt'].includes(abend.status)) bereich.append(spielmodusZeile(abend));
+  bereich.append(boardsZeile, gruppenZeile);
   if (['offen', 'geplant'].includes(abend.status)) bereich.append(anmeldeschlussZeile(abend));
 
   if (abend.status === 'abgesagt') {
@@ -1437,11 +1519,12 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
     // Mit mehreren Vorrundengruppen gehört das Finale dazu: erst werten, wenn es ausgelost und gespielt ist.
     const mehrereGruppen = new Set(gruppenphase(spiele).map((s) => s.group_name)).size >= 2;
     const fertig = spiele.length > 0 && spiele.every((s) => s.bestaetigt_von)
-      && (!mehrereGruppen || spiele.some(istFinale))
+      && (!mehrereGruppen || spiele.some(istFinale) || Boolean(abend.vorzeitig_beendet_am))
       && offeneGleichstaende(spiele, aktuellerBull).length === 0;
     werten.disabled = !fertig;
     werten.addEventListener('click', () => wertenAbend(abend));
     bereich.append(werten);
+    if (spiele.length > 0) bereich.append(vorzeitigKnopf(abend, spiele));
   }
 
   const leinwand = document.createElement('button');
@@ -1647,7 +1730,7 @@ async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde =
 
   let plan;
   try {
-    plan = planEvening({ players: [...namen.keys()], boards, gruppen: gruppenWahl, rueckrunde });
+    plan = planEvening({ players: [...namen.keys()], boards, gruppen: gruppenWahl, rueckrunde, minutesPerSlot: minutenProRunde(abend) });
   } catch (e) {
     statusZeile.textContent = `Auslosung nicht möglich: ${e.message}`;
     return;
@@ -1742,7 +1825,7 @@ async function loseFinale(abend, spiele, boardsWahl = null) {
 
   let plan;
   try {
-    plan = planFinale({ rankGroups: finaleRangGruppen(tabellen), boards });
+    plan = planFinale({ rankGroups: finaleRangGruppen(tabellen), boards, minutesPerSlot: minutenProRunde(abend) });
   } catch (e) {
     statusZeile.textContent = `Finale nicht möglich: ${e.message}`;
     return;
@@ -1915,12 +1998,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=52', 'siedler180-leinwand');
+  window.open('leinwand.html?v=53', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=44', 'siedler180-rangliste');
+  window.open('rangliste.html?v=45', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
@@ -1945,6 +2028,9 @@ async function spielplanZuruecksetzen(abend) {
   if (error) {
     statusZeile.textContent = `Zurücksetzen fehlgeschlagen: ${error.message}`;
     return;
+  }
+  if (abend.vorzeitig_beendet_am) {
+    await supabase.from('evenings').update({ vorzeitig_beendet_am: null }).eq('id', abend.id);
   }
   await zeichneAbende();
   statusZeile.textContent = 'Spielplan gelöscht.';

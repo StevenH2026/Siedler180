@@ -1,5 +1,12 @@
 # Changelog Siedler180
 
+## 1.2.0 · 02.12.2026
+Erkenntnisse aus dem ersten Spielabend (01.12.).
+- Spielmodus pro Abend: 501 Double Out (Standard), 301 Double Out oder 501 Single Out, jeweils Best of 3 Legs. Steht in der Terminkarte, im Spielplan und auf der Leinwand.
+- Zeitschätzung korrigiert: Die App rechnete mit 7 min je Spielrunde (ein Match je Board), gemessen waren ca. 30 min. Neue Vorgaben: 501 DO 25 min, 301 DO 20 min, 501 SO 15 min; je Abend in der Verwaltung änderbar („Minuten je Spielrunde“).
+- Uhrzeit je Ergebnis (eingetragen, bestätigt) wird gespeichert, um die Vorgaben später nachzustellen.
+- Verwaltung: „Abend vorzeitig beenden“. Es zählen nur vollständig gespielte Runden, offene Paarungen werden gelöscht; danach „Abend werten“. Eine angefangene Runde muss erst fertig gespielt oder zurückgesetzt werden. Kein Finale nach vorzeitigem Ende.
+
 ## 1.1.8 · 01.12.2026
 - Auslosung Vorrunde: Boards werden so verteilt, dass jeder möglichst auf jedem Board spielt (vorher Board nach Reihenfolge, bei zwei Gruppen blieb jede Gruppe auf ihrem Board). Paarungen und Runden unverändert.
 
