@@ -280,3 +280,11 @@ button:disabled, button:disabled:hover { opacity: .45; cursor: not-allowed; filt
 .optin-zeile input { width: auto; margin-top: 3px; }
 .optin-banner { border: 2px solid #2E7D4F; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; background: #EEF6F1; }
 .optin-banner p { margin: 0 0 8px; }
+
+/* Impressum und Datenschutz (seit 1.2.6) */
+.rechtliches h1 { font-size: 22px; margin-top: 20px; }
+.rechtliches h2 { font-size: 16px; margin-top: 16px; }
+.rechtliches ul { padding-left: 20px; }
+.rechtliches li { margin-bottom: 6px; }
+.zurueck-link, .rechtliches-link a { color: #2E7D4F; }
+.rechtliches-link { margin-top: 8px; }

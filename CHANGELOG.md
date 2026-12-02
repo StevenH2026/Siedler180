@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.2.6 · 02.12.2026
+- Impressum und Datenschutzerklärung (datenschutz.html), verlinkt unten auf der Startseite (auch vor der Anmeldung) und auf der Ranglisten-Seite.
+
 ## 1.2.5 · 02.12.2026
 - Zustimmung zur Rangliste: Unter „Profil und Spielername“ setzt jeder selbst das Häkchen „Mit meinem Spielernamen in den Ranglisten erscheinen“ (jederzeit änderbar, Zeitpunkt der Zustimmung wird gespeichert). Solange es fehlt, zeigt die Startseite einen Hinweis mit „Ja, mit meinem Spielernamen“.
 - Gesamtrangliste (App und Leinwand) zeigt nur Spieler mit Zustimmung; in der Abend-Rangliste erscheinen die anderen als „ohne Freigabe“. Spielplan und Ergebnisse am Abend bleiben für alle mit Namen.
