@@ -1,7 +1,7 @@
 # Anleitung für die Spieler: Siedler180
 
 Die App verwaltet unsere Spielabende im Siedlerkeller: Anmeldung, Auslosung, Ergebnisse und Platzierungen.
-Adresse: **stevenh2026.github.io** (führt direkt zur App; am Handy als Lesezeichen speichern oder zum Startbildschirm hinzufügen).
+Adresse: https://stevenh2026.github.io/Siedler180/ (am Handy als Lesezeichen speichern oder zum Startbildschirm hinzufügen).
 
 ## 1. Anmelden und Profil
 1. Adresse öffnen, deine E-Mail-Adresse eintragen und auf **Code senden** tippen.

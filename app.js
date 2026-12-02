@@ -7,7 +7,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=23';
+import { APP_VERSION } from './src/version.js?v=24';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -2160,12 +2160,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=58', 'siedler180-leinwand');
+  window.open('leinwand.html?v=59', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=54', 'siedler180-rangliste');
+  window.open('rangliste.html?v=55', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

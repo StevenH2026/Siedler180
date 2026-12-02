@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.3.2 · 02.12.2026
+- Spieler-Anleitung als Seite in der App (anleitung.html, erzeugt aus docs/spieler-anleitung.md mit tools/anleitung.py), erreichbar über „Anleitung“ auf der Startseite und unten neben Impressum und Datenschutz.
+
 ## 1.3.1 · 02.12.2026
 - Zeitmessung mit Startpunkt: Die Uhrzeit der Auslosung wird gespeichert. In der Verwaltung gibt es „Spielbeginn“ für den tatsächlichen Start der ersten Runde (hat Vorrang). So lässt sich auch die erste Runde je Board messen, ebenso der Vorlauf bis zum ersten Wurf.
 

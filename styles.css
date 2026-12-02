@@ -297,3 +297,12 @@ button:disabled, button:disabled:hover { opacity: .45; cursor: not-allowed; filt
 .avatar-bereich { margin-top: 16px; border-top: 1px solid #d8d2c4; padding-top: 10px; }
 .avatar-vorschau { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
 .avatar-vorschau-bild { width: 72px; height: 72px; margin: 0; }
+
+/* Anleitung in der App (seit 1.3.2) */
+.anleitung table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.anleitung th, .anleitung td { border-bottom: 1px solid #d8d2c4; padding: 4px 6px; text-align: left; }
+.anleitung ol { padding-left: 22px; }
+.knopf-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  box-sizing: border-box; padding: 14px; font-size: 16px; font-weight: 700; border-radius: 12px; }
+a.knopf-link.sekundaer { border: 1.5px solid var(--gruen); color: var(--gruen); background: transparent; }
+.start-nav .knopf-link { flex: 1 1 auto; }
