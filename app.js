@@ -7,7 +7,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=20';
+import { APP_VERSION } from './src/version.js?v=21';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -2104,7 +2104,7 @@ $('leinwand-knopf').addEventListener('click', () => {
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=51', 'siedler180-rangliste');
+  window.open('rangliste.html?v=52', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

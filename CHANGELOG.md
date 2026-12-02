@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.2.7 · 02.12.2026
+- Impressum: vollständiger Vorstand nach § 26 BGB laut Satzung (Vorsitzender, stellvertretender Vorsitzender, Hauptkassiererin).
+
 ## 1.2.6 · 02.12.2026
 - Impressum und Datenschutzerklärung (datenschutz.html), verlinkt unten auf der Startseite (auch vor der Anmeldung) und auf der Ranglisten-Seite.
 
