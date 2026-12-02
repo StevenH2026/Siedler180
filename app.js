@@ -7,7 +7,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=22';
+import { APP_VERSION } from './src/version.js?v=23';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -157,7 +157,7 @@ function zeigeAlias(alias, optin = meinOptin) {
 async function ladeAbende() {
   const { data: abende, error } = await supabase
     .from('evenings')
-    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, minuten_pro_runde, vorzeitig_beendet_am')
+    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am')
     .in('status', adminModus ? ['offen', 'geplant', 'gewertet', 'abgesagt'] : ['offen', 'geplant', 'gewertet'])
     .order('beginn_at');
   if (error) throw error;
@@ -1503,6 +1503,39 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
   return zeile;
 }
 
+// Zeitmessung (seit 1.3.1): „Spielbeginn“ drücken, wenn die erste Runde wirklich anfängt.
+// Ohne Klick gilt die Uhrzeit der Auslosung (setzt die Datenbank).
+function uhrzeit(iso) {
+  return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+}
+
+function spielbeginnZeile(abend) {
+  const zeile = document.createElement('div');
+  zeile.className = 'boards-zeile spielbeginn-zeile';
+  const info = document.createElement('p');
+  info.className = 'hinweis';
+  if (abend.spielbeginn_am) info.textContent = `Spielbeginn: ${uhrzeit(abend.spielbeginn_am)} Uhr.`;
+  else if (abend.ausgelost_am) info.textContent = `Ausgelost um ${uhrzeit(abend.ausgelost_am)} Uhr. Wenn die erste Runde startet: „Spielbeginn“ drücken.`;
+  else info.textContent = 'Wenn die erste Runde startet: „Spielbeginn“ drücken.';
+  const knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.className = abend.spielbeginn_am ? 'sekundaer' : '';
+  knopf.textContent = abend.spielbeginn_am ? 'Spielbeginn neu setzen' : 'Spielbeginn';
+  knopf.addEventListener('click', async () => {
+    if (abend.spielbeginn_am && !confirm(`Spielbeginn ist ${uhrzeit(abend.spielbeginn_am)} Uhr. Auf jetzt setzen?`)) return;
+    const jetzt = new Date().toISOString();
+    const { error } = await supabase.from('evenings').update({ spielbeginn_am: jetzt }).eq('id', abend.id);
+    if (error) {
+      statusZeile.textContent = `Spielbeginn nicht gespeichert: ${error.message}`;
+      return;
+    }
+    await route();
+    statusZeile.textContent = `Spielbeginn ${uhrzeit(jetzt)} Uhr gespeichert.`;
+  });
+  zeile.append(info, knopf);
+  return zeile;
+}
+
 // Abend vorzeitig beenden (Entscheidung 02.12.2026): nur vollständige Runden zählen, offene Paarungen fallen weg.
 function vorzeitigKnopf(abend, spiele) {
   const knopf = document.createElement('button');
@@ -1653,7 +1686,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
     werten.disabled = !fertig;
     werten.addEventListener('click', () => wertenAbend(abend));
     bereich.append(werten);
-    if (spiele.length > 0) bereich.append(vorzeitigKnopf(abend, spiele));
+    if (spiele.length > 0) bereich.append(spielbeginnZeile(abend), vorzeitigKnopf(abend, spiele));
   }
 
   const leinwand = document.createElement('button');
@@ -2132,7 +2165,7 @@ $('leinwand-knopf').addEventListener('click', () => {
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=53', 'siedler180-rangliste');
+  window.open('rangliste.html?v=54', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
@@ -2158,9 +2191,10 @@ async function spielplanZuruecksetzen(abend) {
     statusZeile.textContent = `Zurücksetzen fehlgeschlagen: ${error.message}`;
     return;
   }
-  if (abend.vorzeitig_beendet_am) {
-    await supabase.from('evenings').update({ vorzeitig_beendet_am: null }).eq('id', abend.id);
-  }
+  // Mit dem Spielplan fallen auch vorzeitiges Ende und die Startzeiten der Zeitmessung weg.
+  await supabase.from('evenings')
+    .update({ vorzeitig_beendet_am: null, ausgelost_am: null, spielbeginn_am: null })
+    .eq('id', abend.id);
   await zeichneAbende();
   statusZeile.textContent = 'Spielplan gelöscht.';
 }

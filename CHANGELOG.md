@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.3.1 · 02.12.2026
+- Zeitmessung mit Startpunkt: Die Uhrzeit der Auslosung wird gespeichert. In der Verwaltung gibt es „Spielbeginn“ für den tatsächlichen Start der ersten Runde (hat Vorrang). So lässt sich auch die erste Runde je Board messen, ebenso der Vorlauf bis zum ersten Wurf.
+
 ## 1.3.0 · 02.12.2026
 - Profilbild: Unter „Profil und Spielername“ kann jeder ein Foto oder einen Avatar hochladen (wird auf dem Gerät auf 160 × 160 Pixel zugeschnitten), ersetzen oder entfernen.
 - Das Bild erscheint automatisch neben dem Spielernamen: Begrüßung, Spielplan und Paarungen, Gruppentabellen, Teilnehmerliste, Leinwand, Ranglisten (dort nur mit Zustimmung zur Rangliste).
