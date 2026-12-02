@@ -274,27 +274,41 @@ export function roundRobin(players) {
  * bis die Untergrenze erreicht ist oder die Versuche aufgebraucht sind.
  */
 export function packSlots(matches, boards, rng = Math.random, tries = 200) {
+  // Gruppen mischen (Entscheidung 01.12.2026): In jede Runde kommt bevorzugt ein Spiel aus der Gruppe,
+  // die in dieser Runde am wenigsten vertreten ist. Bei 2 Gruppen und 2 Boards spielt so je Runde ein
+  // Spiel aus A und eins aus B; dann lassen sich die Boards fair verteilen, und jeder hat Pausen.
   const greedy = (order) => {
     const rest = order.slice();
     const slots = [];
     while (rest.length > 0) {
       const slot = [];
       const belegt = new Set();
-      for (let i = 0; i < rest.length && slot.length < boards; ) {
-        const m = rest[i];
-        if (!belegt.has(m.a) && !belegt.has(m.b)) {
-          slot.push(m);
-          belegt.add(m.a);
-          belegt.add(m.b);
-          rest.splice(i, 1);
-        } else {
-          i++;
+      const proGruppe = new Map();
+      while (slot.length < boards) {
+        let wahl = -1;
+        for (let i = 0; i < rest.length; i++) {
+          const m = rest[i];
+          if (belegt.has(m.a) || belegt.has(m.b)) continue;
+          if (wahl < 0 || (proGruppe.get(m.group) ?? 0) < (proGruppe.get(rest[wahl].group) ?? 0)) wahl = i;
         }
+        if (wahl < 0) break;
+        const [m] = rest.splice(wahl, 1);
+        slot.push(m);
+        belegt.add(m.a);
+        belegt.add(m.b);
+        proGruppe.set(m.group, (proGruppe.get(m.group) ?? 0) + 1);
       }
       slots.push(slot);
     }
     return slots;
   };
+  // Wie stark die Runden ungemischt sind: Spiele, die sich in einer Runde dieselbe Gruppe teilen,
+  // abzüglich dessen, was bei mehr Boards als Gruppen unvermeidbar ist. 0 = bestmöglich gemischt.
+  const gruppenGesamt = new Set(matches.map((m) => m.group)).size;
+  const haeufung = (slots) => slots.reduce((sum, slot) => {
+    const verschieden = new Set(slot.map((m) => m.group)).size;
+    return sum + (slot.length - verschieden) - Math.max(0, slot.length - gruppenGesamt);
+  }, 0);
 
   // Untergrenze: Boards-Kapazität und die meisten Spiele eines einzelnen Spielers
   // (ein Spieler kann pro Slot nur einmal antreten).
@@ -308,10 +322,12 @@ export function packSlots(matches, boards, rng = Math.random, tries = 200) {
     ...proSpieler.values(),
   );
 
+  // Erst so wenige Runden wie möglich, dann möglichst gemischte Runden.
+  const besser = (x, y) => x.length < y.length || (x.length === y.length && haeufung(x) < haeufung(y));
   let best = greedy(matches);
-  for (let t = 0; t < tries && best.length > untergrenze; t++) {
+  for (let t = 0; t < tries && (best.length > untergrenze || haeufung(best) > 0); t++) {
     const candidate = greedy(shuffle(matches, rng));
-    if (candidate.length < best.length) best = candidate;
+    if (besser(candidate, best)) best = candidate;
   }
   return best;
 }

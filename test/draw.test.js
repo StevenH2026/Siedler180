@@ -291,3 +291,21 @@ test('Boards: zwei Gruppen bleiben nicht mehr auf festen Boards', () => {
   const plan = planEvening({ players: ids(6), boards: 2, gruppen: 2, rueckrunde: true, rng: seeded(4) });
   for (const [, x] of boardsJeSpieler(plan)) assert.equal(x.boards.size, 2);
 });
+
+test('2 Gruppen, 2 Boards (8 Spieler, wie 01.12.2026): Runden gemischt, Boards fair', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const plan = planEvening({ players: ids(8), boards: 2, gruppen: 2, rng: seeded(seed) });
+    assert.equal(plan.slots.length, 6, 'Untergrenze 12 Spiele / 2 Boards');
+    for (const slot of plan.slots) {
+      assert.equal(new Set(slot.map((m) => m.group)).size, 2, `seed ${seed}: je Runde ein Spiel aus A und B`);
+    }
+    const z = new Map();
+    for (const slot of plan.slots) for (const m of slot) for (const p of [m.a, m.b]) {
+      if (!z.has(p)) z.set(p, [0, 0, 0]);
+      z.get(p)[m.board] += 1;
+    }
+    for (const [p, arr] of z) {
+      assert.ok(Math.abs(arr[1] - arr[2]) <= 1, `seed ${seed}: ${p} spielt ${arr[1]}× Board 1, ${arr[2]}× Board 2`);
+    }
+  }
+});

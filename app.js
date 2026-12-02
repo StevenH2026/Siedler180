@@ -1,13 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=12';
+import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=13';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=9';
 import { SPIELMODI, modusVon, modusLabel, minutenProRunde } from './src/spielmodus.js?v=2';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=16';
+import { APP_VERSION } from './src/version.js?v=17';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -2066,7 +2066,7 @@ $('leinwand-knopf').addEventListener('click', () => {
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=47', 'siedler180-rangliste');
+  window.open('rangliste.html?v=48', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

@@ -1,5 +1,8 @@
 # Changelog Siedler180
 
+## 1.2.3 · 02.12.2026
+- Auslosung mit mehreren Gruppen: Die Gruppen wechseln sich in den Runden ab (bei 2 Gruppen und 2 Boards je Runde ein Spiel aus A und eins aus B). Vorher spielte eine Gruppe ganze Runden allein, und ein Spieler stand alle Vorrundenspiele am selben Board. Jetzt sind die Boards fair verteilt, und jeder hat zwischen seinen Spielen Pausen. Anzahl der Runden unverändert.
+
 ## 1.2.2 · 02.12.2026
 - Verwaltung: Spielmodus und Minuten je Spielrunde wirken sofort als Vorschau auf die Turniermodus-Vorschläge (Spiele, Dauer, passt/zu lang). Gespeichert wird mit „Modus speichern“ oder automatisch beim Auslosen.
 
