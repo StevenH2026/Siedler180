@@ -309,3 +309,10 @@ test('2 Gruppen, 2 Boards (8 Spieler, wie 01.12.2026): Runden gemischt, Boards f
     }
   }
 });
+
+test('turnierModi: Finale mit eigener Dauer je Runde', () => {
+  const gleich = turnierModi({ players: 8, boards: 2, minutesPerSlot: 15 }).find((o) => o.wert === '2-h');
+  const getrennt = turnierModi({ players: 8, boards: 2, minutesPerSlot: 15, minutesPerSlotFinale: 25 }).find((o) => o.wert === '2-h');
+  const finaleRunden = (getrennt.minuten - gleich.minuten) / 10;
+  assert.ok(Number.isInteger(finaleRunden) && finaleRunden > 0, 'Differenz = Finalrunden × 10 min');
+});

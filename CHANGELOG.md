@@ -1,5 +1,9 @@
 # Changelog Siedler180
 
+## 1.2.4 · 02.12.2026
+- Spielmodus fürs Finale: Bei Gruppen + Finale kann das Finale in einem anderen Modus laufen als die Vorrunde (z. B. Vorrunde 501 Single Out, Finale 501 Double Out). Verwaltung: Auswahl „Finale“ (Standard: wie Vorrunde). Die Zeitschätzung rechnet das Finale mit der Vorgabe seines Modus.
+- Terminkarte, Spielplan und Leinwand zeigen beide Modi, wenn sie sich unterscheiden.
+
 ## 1.2.3 · 02.12.2026
 - Auslosung mit mehreren Gruppen: Die Gruppen wechseln sich in den Runden ab (bei 2 Gruppen und 2 Boards je Runde ein Spiel aus A und eins aus B). Vorher spielte eine Gruppe ganze Runden allein, und ein Spieler stand alle Vorrundenspiele am selben Board. Jetzt sind die Boards fair verteilt, und jeder hat zwischen seinen Spielen Pausen. Anzahl der Runden unverändert.
 

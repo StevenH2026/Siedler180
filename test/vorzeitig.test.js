@@ -42,3 +42,17 @@ test('Spielmodus: Vorgabe 501 DO, eigene Dauer geht vor', () => {
   assert.equal(minutenProRunde({ spielmodus: 'xyz', minuten_pro_runde: 200 }), 25);
   assert.equal(modusLabel({ spielmodus: '301do' }), '301 Double Out, Best of 3 Legs');
 });
+
+test('Spielmodus Finale: Vorrunde 501 SO, Finale 501 DO', async () => {
+  const { modusFinaleVon, modusKurz, modusLabel, minutenFinale, minutenProRunde } = await import('../src/spielmodus.js');
+  const a = { spielmodus: '501so', spielmodus_finale: '501do' };
+  assert.equal(modusFinaleVon(a), '501do');
+  assert.equal(minutenProRunde(a), 15);
+  assert.equal(minutenFinale(a), 25);
+  assert.equal(modusKurz(a), '501 SO / Finale 501 DO');
+  assert.equal(modusLabel(a), 'Vorrunde 501 Single Out, Finale 501 Double Out, Best of 3 Legs');
+  const b = { spielmodus: '301do', minuten_pro_runde: 22 };
+  assert.equal(modusFinaleVon(b), '301do');
+  assert.equal(minutenFinale(b), 22);
+  assert.equal(modusKurz(b), '301 DO');
+});

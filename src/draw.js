@@ -408,7 +408,7 @@ export const ZIELZEIT = { min: 60, max: 90, toleranz: 15 };
  * @returns {Array<{wert, gruppen, rueckrunde, groessen, spiele, finaleSpiele, minuten, lage, passt, label}>}
  *   lage: 'ideal' (im Zielfenster), 'passt' (in der Toleranz), 'zu kurz', 'zu lang'
  */
-export function turnierModi({ players, boards, minutesPerSlot = 7, ziel = ZIELZEIT }) {
+export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlotFinale = minutesPerSlot, ziel = ZIELZEIT }) {
   if (!Number.isInteger(players) || players < MIN_PLAYERS) return [];
   const ids = Array.from({ length: players }, (_, i) => i + 1);
   const modi = [];
@@ -427,7 +427,8 @@ export function turnierModi({ players, boards, minutesPerSlot = 7, ziel = ZIELZE
         finaleSlots = finale.slots.length;
         finaleSpiele = finale.matchCount;
       }
-      const minuten = (plan.slots.length + finaleSlots) * minutesPerSlot;
+      // Finale kann in einem anderen Spielmodus laufen (eigene Dauer je Runde).
+      const minuten = plan.slots.length * minutesPerSlot + finaleSlots * minutesPerSlotFinale;
       let lage = 'passt';
       if (minuten < ziel.min - ziel.toleranz) lage = 'zu kurz';
       else if (minuten > ziel.max + ziel.toleranz) lage = 'zu lang';
