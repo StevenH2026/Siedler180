@@ -1,3 +1,6 @@
+import { koBaum, koDoppelOut, KO_SPIELER } from './ko.js';
+import { simuliereDauer } from './boards.js';
+
 // Abendform: Gruppen so wählen, dass die Spiele fair verteilt sind (erste Priorität), danach
 // Round-Robin pro Gruppe und Aufteilung auf Spielrunden (Slots). Danach Finale nach Rängen.
 // Reine Funktionen, keine Abhängigkeiten. Zufall ist injizierbar (rng), damit Tests deterministisch sind.
@@ -450,7 +453,50 @@ export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlo
       });
     }
   }
+  // K.-o.-Baum (Entscheidung 04.12.2026): nur bei 7 oder 8 Spielern, zwei Gruppen, danach Viertelfinale.
+  // Viertel- und Halbfinale sowie die Plätze 5–8 im Vorrundenmodus, Finale und Spiel um Platz 3 im Finalmodus.
+  if (KO_SPIELER.includes(players)) {
+    const plan = planEvening({ players: ids, boards, gruppen: 2, rueckrunde: false, minutesPerSlot, rng: seeded(1) });
+    const groessen = plan.groups.map((x) => x.players.length);
+    const ko = koDauer({ players, boards, minutesPerSlot, minutesPerSlotFinale });
+    const minuten = plan.slots.length * minutesPerSlot + ko.minuten;
+    let lage = 'passt';
+    if (minuten < ziel.min - ziel.toleranz) lage = 'zu kurz';
+    else if (minuten > ziel.max + ziel.toleranz) lage = 'zu lang';
+    else if (minuten >= ziel.min && minuten <= ziel.max) lage = 'ideal';
+    modi.push({
+      wert: 'ko',
+      gruppen: 2,
+      rueckrunde: false,
+      ko: true,
+      groessen,
+      spiele: plan.matchCount,
+      finaleSpiele: ko.spiele,
+      minuten,
+      lage,
+      passt: lage === 'ideal' || lage === 'passt',
+      label: `2 Gruppen (${groessen.join('/')}) + K.-o.-Baum mit Viertelfinale`,
+    });
+  }
   const mitte = (ziel.min + ziel.max) / 2;
   return modi.sort((a, b) => Number(b.passt) - Number(a.passt)
     || Math.abs(a.minuten - mitte) - Math.abs(b.minuten - mitte));
+}
+
+/**
+ * Dauer des K.-o.-Baums mit boardweisem Nachrücken (Schätzung, ohne Pausenregel).
+ * @returns {{minuten: number, spiele: number}}
+ */
+export function koDauer({ players, boards, minutesPerSlot, minutesPerSlotFinale = minutesPerSlot }) {
+  const A = ['A1', 'A2', 'A3', 'A4'];
+  const B = ['B1', 'B2', 'B3', 'B4'].slice(0, players - 4);
+  const spiele = koBaum({ A, B }, boards).map((m) => ({
+    id: m.group, group_name: m.group, reihe: m.reihe, board_plan: m.board,
+    spieler_a: m.a, spieler_b: m.b, ko_quelle_a: m.quelle_a, ko_quelle_b: m.quelle_b,
+  }));
+  const minuten = simuliereDauer(spiele, {
+    boards,
+    dauer: (s) => (koDoppelOut(s.group_name) ? minutesPerSlotFinale : minutesPerSlot),
+  });
+  return { minuten, spiele: spiele.length };
 }

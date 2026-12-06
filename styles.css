@@ -306,3 +306,56 @@ button:disabled, button:disabled:hover { opacity: .45; cursor: not-allowed; filt
   box-sizing: border-box; padding: 14px; font-size: 16px; font-weight: 700; border-radius: 12px; }
 a.knopf-link.sekundaer { border: 1.5px solid var(--gruen); color: var(--gruen); background: transparent; }
 .start-nav .knopf-link { flex: 1 1 auto; }
+
+/* 1.4.0: Board-Streifen auf der Leinwand, fest oben auf jeder Folie außer den Ranglisten */
+.leinwand .board-streifen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22vw), 1fr)); gap: 1.2vw; margin: 1.2vh 0 .4vh; }
+.leinwand .board-streifen[hidden] { display: none; }
+.leinwand .board-karte { background: #163b2b; border: 2px solid #24503c; border-radius: 12px; padding: 1vh 1vw; min-width: 0; }
+.leinwand .board-karte.laeuft { border-color: #7fd6a0; }
+.leinwand .board-karte.dran { border-color: #f2c94c; }
+.leinwand .board-karte.frei { opacity: .75; }
+.leinwand .board-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: .5em; font-weight: 700; color: #ffffff; font-size: 3.2vh; }
+.leinwand .board-zustand { font-weight: 600; font-size: 2.3vh; color: #9fd3b4; }
+.leinwand .board-karte.dran .board-zustand { color: #f2c94c; }
+.leinwand .board-jetzt { font-size: 3.6vh; font-weight: 700; color: #ffffff; margin: .4vh 0 .1vh; line-height: 1.2; }
+.leinwand .board-info { font-size: 2vh; color: #a9c4b4; }
+.leinwand .board-danach { margin-top: .8vh; padding-top: .6vh; border-top: 1px solid #24503c; font-size: 2.4vh; color: #cfe6d8; display: flex; flex-wrap: wrap; gap: .2em .5em; align-items: baseline; }
+.leinwand .board-label { text-transform: uppercase; letter-spacing: .05em; font-size: .8em; color: #9fd3b4; }
+.leinwand .board-grund { width: 100%; font-size: .85em; color: #f2c94c; }
+.leinwand .board-streifen .avatar { width: 1.3em; height: 1.3em; }
+
+/* 1.4.0: K.-o.-Baum (App und Leinwand) */
+.ko-baum { margin: .5em 0; }
+.ko-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6em; align-items: center; }
+.ko-spalte { display: grid; gap: .5em; }
+.ko-spalte h4, .ko-baum > h4 { margin: .2em 0; font-size: .85em; color: #44544b; }
+.ko-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5em; }
+.ko-spiel { border: 1px solid #c9d6ce; border-radius: 8px; padding: .3em .5em; background: #fff; }
+.ko-spiel.meins { border-color: #1f6b4a; box-shadow: 0 0 0 2px #cfe6d8; }
+.ko-spiel.am-board { border-color: #f2c94c; }
+.ko-spiel .hinweis, .ko-titel { margin: 0 0 .2em; font-size: .75em; }
+.ko-zeile { display: flex; justify-content: space-between; gap: .5em; }
+.ko-zeile .offen { font-style: italic; color: #6b7a71; }
+.ko-zeile.sieger { font-weight: 700; }
+.leinwand .ko-baum .ko-spalte h4, .leinwand .ko-baum > h4 { color: #9fd3b4; font-size: 2.7vh; }
+.leinwand .ko-spiel { background: #163b2b; border-color: #24503c; padding: .5vh .8vw; }
+.leinwand .ko-spiel.am-board { border-color: #f2c94c; }
+.leinwand .ko-titel { color: #9fd3b4; font-size: 2vh; }
+.leinwand .ko-zeile { font-size: 2.6vh; }
+.leinwand .ko-zeile .offen { color: #a9c4b4; }
+.leinwand .ko-zeile.sieger { color: #f2c94c; }
+.leinwand .ko-leinwand { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
+
+/* 1.4.0: Boards in Verwaltung und Spielplan */
+.boards-jetzt .board-zeile { border-left: 4px solid #c9d6ce; padding: .2em .6em; margin: .5em 0; }
+.boards-jetzt .board-zeile.laeuft { border-color: #1f6b4a; }
+.boards-jetzt .board-zeile.dran { border-color: #e0b100; }
+.boards-jetzt .board-zeile p { margin: .15em 0; }
+.board-aktionen { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin: .3em 0; }
+.board-aktionen select { font: inherit; padding: .3em .4em; border-radius: 6px; }
+.warte-zeile { border-top: 1px solid #e3e8e5; padding: .3em 0; }
+.warte-zeile p { margin: .1em 0; }
+.spiel.am-board { border-left: 4px solid #e0b100; }
+.dran-box h2 { margin: .2em 0; }
+button.spiel-laeuft { background: #1f6b4a; color: #fff; }
+.board-aktionen button { width: auto; flex: 1 1 auto; margin: 0; padding: .45em .8em; }

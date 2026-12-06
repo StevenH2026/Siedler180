@@ -25,6 +25,8 @@ Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es di
 | `gruppen.js` | Gruppentabelle und Finale-Gruppen aus den Rängen |
 | `abend.js` | Ranglisten und Tabellen eines Abends |
 | `legquote.js` | Gesamtrangliste über gewertete Abende (12 Monate, mindestens 4 Abende) |
+| `boards.js` | Boardweises Nachrücken (Regel wie die Datenbankfunktion `boards_nachruecken`), Board-Streifen, Zeitschätzung durch Simulation (seit 1.4.0) |
+| `ko.js` | K.-o.-Baum für 7–8 Spieler: Aufbau, Folgespiele, Platzierung (seit 1.4.0) |
 | `ics.js` | Kalenderdatei (.ics) für zugesagte Termine |
 | `planning.js` | Prüfung der Monatsabdeckung, noch nicht eingebunden |
 
@@ -33,13 +35,15 @@ Tabellen:
 - `profiles` (Spielername, Anzeige), `admins`
 - `evenings`: Datum, Beginn, `beginn_at` (Europe/Berlin), Ort, `boards` (bestätigte Anzahl), Status (`entwurf`, `offen`, `geplant`, `gewertet`, `freundschaftlich`, `abgesagt`), `anmeldeschluss`, `auf_leinwand`
 - `attendance`: Teilnahme je Spieler und Abend. Status `zugesagt`, `nur_equipment`, `abgesagt`. Equipment als Liste in `equipment_items` (jsonb)
-- `matches`: Spiele mit Gruppe, Runde, Slot, Legs und Bestätigung
+- `matches`: Spiele mit Gruppe, Runde, Slot, Legs und Bestätigung. Seit 1.4.0: `board_plan` (Board aus der Auslosung), `board` (tatsächliches Board), `reihe` (Spielreihenfolge), `zugeordnet_am`, `gestartet_am`, `ko_quelle_a/b` (K.-o.: „S|Spiel“ Sieger, „V|Spiel“ Verlierer; Spieler bis dahin leer)
 
 Wichtige Funktionen:
 - `is_admin()`: Admin-Prüfung für alle Admin-Aktionen
 - `set_anmeldeschluss()` (Trigger): Anmeldeschluss 48 Stunden vor Beginn (seit 1.1.5; vorher 24)
 - `anmeldeschluss_setzen(abend, zeitpunkt)`: Admin ändert die Frist eines offenen Abends (muss vor Beginn liegen)
-- `auslosen()`, `finale_auslosen()`: Spielplan schreiben, nur Admin
+- `auslosen()`, `finale_auslosen()`, `ko_auslosen()`: Spielplan schreiben, nur Admin
+- `boards_nachruecken()` (intern, Trigger `matches_nach_ergebnis` nach jedem Ergebnis): freie Boards belegen; `ko_fortschreiben()` setzt Sieger und Verlierer in die K.-o.-Folgespiele
+- `spiel_laeuft()` (Spieler der Partie oder Admin), `partie_vorziehen()`, `partie_zurueckstellen()` (nur Admin)
 - `set_match_result()`, `confirm_match_result()`: Ergebnis eintragen und bestätigen
 - `absage_nach_ergebnis_sperren()` (Trigger): Absage nicht mehr möglich, sobald ein Ergebnis vorliegt
 - `termin_anlegen(datum, beginn, ort, boards)`: Abend anlegen, nur Admin

@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
-import { abendPlaetze } from './src/abend.js?v=9';
-import { APP_VERSION } from './src/version.js?v=24';
+import { abendPlaetze } from './src/abend.js?v=10';
+import { APP_VERSION } from './src/version.js?v=25';
 import { starteAvatarSchmuck } from './src/avatar.js?v=1';
 
 // Gleiche Sitzung wie in der App: das Fenster teilt den Speicher mit dem Hauptfenster.
@@ -170,6 +170,7 @@ function zeigeAbend(abendId, matches, namen) {
   const grundlage = {
     gruppe: 'Platz nach der Gruppentabelle.',
     finale: 'Platz aus den Finalgruppen (Finale Rang 1 spielt um Platz 1 usw.).',
+    ko: 'Platz aus dem K.-o.-Baum (Finale, Spiele um Platz 3, 5 und 7).',
     legs: 'Vorläufig nach gewonnenen Legs, die Plätze entscheidet das Finale.',
   }[platz.art];
   hinweis.textContent = offen > 0

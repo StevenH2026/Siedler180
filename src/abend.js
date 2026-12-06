@@ -1,8 +1,10 @@
 // Auswertung eines Spielabends: Gruppentabellen der Vorrunde und Rangliste über den ganzen Abend.
 // Reine Funktionen. Eingabe: Spiele eines Abends (Felder wie in der Tabelle matches).
 import { gruppenTabelle, finaleRangGruppen, restGleichstaende } from './gruppen.js';
+import { istKo, koPlaetze } from './ko.js';
 
-export const istFinale = (gruppe) => gruppe.startsWith('Finale Rang');
+// Finalphase: Finalgruppen („Finale Rang n“) oder K.-o.-Baum („KO …“, seit 1.4.0).
+export const istFinale = (gruppe) => gruppe.startsWith('Finale Rang') || istKo(gruppe);
 
 // Nur bestätigte Ergebnisse zählen.
 export function bestaetigteSpiele(spiele) {
@@ -108,11 +110,12 @@ export function rundenStand(spiele) {
  */
 export function finaleUebersicht(spiele, bull = []) {
   const gruppen = gruppenTabellen(spiele, bull);
+  const koModus = spiele.some((s) => istKo(s.group_name));
   const vorrunde = spiele.filter((s) => !istFinale(s.group_name));
   const vorrundeFertig = vorrunde.length > 0 && vorrunde.every((s) => s.bestaetigt_von);
   const finaleAusgelost = spiele.some((s) => istFinale(s.group_name));
   const finalgruppen = [];
-  if (gruppen.length >= 2 && gruppen.every((g) => g.hatErgebnis)) {
+  if (!koModus && gruppen.length >= 2 && gruppen.every((g) => g.hatErgebnis)) {
     let platz = 1;
     finaleRangGruppen(gruppen.map((g) => g.tabelle)).forEach((ids, i) => {
       if (ids.length === 0) return;
@@ -132,7 +135,7 @@ export function finaleUebersicht(spiele, bull = []) {
       platz += spieler.length;
     });
   }
-  return { gruppen, finalgruppen, vorrundeFertig, finaleAusgelost, vorlaeufig: !vorrundeFertig };
+  return { gruppen, finalgruppen, vorrundeFertig, finaleAusgelost, vorlaeufig: !vorrundeFertig, koModus };
 }
 
 // Alle Spiele mit bestätigtem Ergebnis in Spielreihenfolge (Vorrunde, dann Finale; Slot, Board).
@@ -148,9 +151,10 @@ export function ergebnisListe(spiele) {
  *  - eine Vorrundengruppe: Tabellenplatz der Gruppe,
  *  - mehrere Gruppen mit ausgelostem Finale: Plätze aus den Finalgruppen (Finale Rang 1 = Plätze 1..k usw.,
  *    innerhalb der Finalgruppe nach deren Tabelle),
+ *  - K.-o.-Baum (seit 1.4.0): Plätze aus Finale, Spiel um Platz 3, 5 und 7; bis alles gespielt ist vorläufig nach Legs,
  *  - mehrere Gruppen ohne Finale (noch nicht ausgelost): vorläufig nach gewonnenen Legs.
  * Legs-Spalten zählen immer den ganzen Abend.
- * @returns {{zeilen: Array<{rang, id, legsGewonnen, legsVerloren, spiele}>, art: 'gruppe'|'finale'|'legs', endgueltig: boolean}}
+ * @returns {{zeilen: Array<{rang, id, legsGewonnen, legsVerloren, spiele}>, art: 'gruppe'|'finale'|'ko'|'legs', endgueltig: boolean}}
  */
 export function abendPlaetze(spiele, bull = []) {
   const legs = new Map(abendRangliste(spiele).map((z) => [z.id, z]));
@@ -169,6 +173,14 @@ export function abendPlaetze(spiele, bull = []) {
     const g = gruppen[0];
     if (!g.hatErgebnis) return { zeilen: [], art: 'gruppe', endgueltig: false };
     return { zeilen: sortiere(g.tabelle.map((e) => mitLegs(e.id, e.rang))), art: 'gruppe', endgueltig: alleBestaetigt };
+  }
+
+  if (spiele.some((s) => istKo(s.group_name))) {
+    const { plaetze, endgueltig } = koPlaetze(spiele);
+    if (endgueltig) {
+      return { zeilen: sortiere([...plaetze.entries()].map(([id, rang]) => mitLegs(id, rang))), art: 'ko', endgueltig: alleBestaetigt };
+    }
+    return { zeilen: abendRangliste(spiele), art: 'legs', endgueltig: false };
   }
 
   const u = finaleUebersicht(spiele, bull);

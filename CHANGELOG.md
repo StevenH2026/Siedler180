@@ -1,5 +1,16 @@
 # Changelog Siedler180
 
+## 1.4.0 · 06.12.2026 (Branch, noch nicht live)
+Umsetzung von Konzept-Turnierbaum-Boardstreifen.md (Entscheidungen vom 04.12.2026). Braucht die Migration `20261206_boards_nachruecken_ko.sql`.
+- Boardweises Nachrücken: Sobald an einem Board ein Ergebnis eingetragen ist (Bestätigung nicht nötig), bekommt es die nächste spielbare Partie: die erste in der ausgelosten Reihenfolge, deren Spieler gerade nicht an einem anderen Board stehen. Pausenregel: Wer in den letzten 5 Minuten fertig wurde, kommt nur dran, wenn sonst nichts spielbar ist. Die Auslosung legt nur noch Reihenfolge und Board-Vorschlag fest.
+- Knopf „Spiel läuft“ für die beiden Spieler und die Admins (keine Bestätigung). Ohne Tipp gilt die Zuordnung zum Board als Start (für die Zeitauswertung ungenau).
+- Verwaltung und Ergebnisseite: Block „An den Boards“ mit laufender und nächster Partie je Board, Warteschlange mit „Vorziehen“ (auf ein Board) und „Zurückstellen“, nur für Admins.
+- Spieler: „Du bist dran: Board 2 gegen …“ oben im Spielplan, mit „Spiel läuft“. Paarungen zeigen das tatsächliche Board statt des ausgelosten.
+- Leinwand: Board-Streifen fest oben auf jeder Folie (ausgeblendet bei Platzierung und Gesamtrangliste). Spielplan-Folie zeigt die Warteschlange mit Wartegründen.
+- Neuer Turniermodus „2 Gruppen + K.-o.-Baum mit Viertelfinale“ für 7 oder 8 Spieler (Zeitschätzung mit Nachrücken). Viertelfinale überkreuz (A1–B4, B2–A3, B1–A4, A2–B3), Halbfinale, Finale, Spiel um Platz 3, Plätze 5–8 ausgespielt. Bei 7 Spielern Freilos für A1. Viertel-, Halbfinale und Plätze 5–8 im Vorrundenmodus, Finale und Spiel um Platz 3 im Finalmodus. Platz des Abends aus dem Baum.
+- Verwaltung: „K.-o.-Baum auslosen“ nach der Vorrunde. Sieger und Verlierer setzt die Datenbank nach der Bestätigung ein. Ein Ergebnis lässt sich nicht mehr ändern, wenn das Folgespiel schon ein Ergebnis hat.
+- Leinwand: Folie „Turnierbaum“ (Vorrundentabellen und Baum, vorher Vorschau der Viertelfinals).
+
 ## 1.3.2 · 02.12.2026
 - Spieler-Anleitung als Seite in der App (anleitung.html, erzeugt aus docs/spieler-anleitung.md mit tools/anleitung.py), erreichbar über „Anleitung“ auf der Startseite und unten neben Impressum und Datenschutz.
 

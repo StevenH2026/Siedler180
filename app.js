@@ -1,13 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=14';
+import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=15';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
-import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=9';
+import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=10';
+import { boardStreifen, boardAnzahl, warteschlange } from './src/boards.js?v=1';
+import { istKo, koBaum, koKurz, koSeite, koSpalten, quelleText, KO_SPIELER } from './src/ko.js?v=1';
 import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFinale, finaleAbweichend } from './src/spielmodus.js?v=3';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=24';
+import { APP_VERSION } from './src/version.js?v=25';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -157,7 +159,7 @@ function zeigeAlias(alias, optin = meinOptin) {
 async function ladeAbende() {
   const { data: abende, error } = await supabase
     .from('evenings')
-    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am')
+    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am, turniermodus')
     .in('status', adminModus ? ['offen', 'geplant', 'gewertet', 'abgesagt'] : ['offen', 'geplant', 'gewertet'])
     .order('beginn_at');
   if (error) throw error;
@@ -169,7 +171,7 @@ async function ladeAbende() {
 
   const { data: spiele, error: fehlerSpiele } = await supabase
     .from('matches')
-    .select('id, evening_id, group_name, runde, slot, board, spieler_a, spieler_b, legs_a, legs_b, eingetragen_von, bestaetigt_von, a:profiles!matches_spieler_a_fkey(anzeigename), b:profiles!matches_spieler_b_fkey(anzeigename)');
+    .select('id, evening_id, group_name, runde, slot, board, board_plan, reihe, zugeordnet_am, gestartet_am, eingetragen_am, ko_quelle_a, ko_quelle_b, spieler_a, spieler_b, legs_a, legs_b, eingetragen_von, bestaetigt_von, a:profiles!matches_spieler_a_fkey(anzeigename), b:profiles!matches_spieler_b_fkey(anzeigename)');
   if (fehlerSpiele) throw fehlerSpiele;
 
   const { data: bull, error: fehlerBull } = await supabase
@@ -182,6 +184,17 @@ async function ladeAbende() {
 
 // Ausbullen-Reihenfolge des gerade angezeigten Abends: Array<{group_name, spieler, rang}>.
 let aktuellerBull = [];
+// Turniermodus des gerade angezeigten Abends: 'ko' (K.-o.-Baum, seit 1.4.0) oder null (Finalgruppen).
+let aktuellerTurniermodus = null;
+
+// Setzliste für den K.-o.-Baum: größere Gruppe als „A“ (4 Spieler), die andere als „B“ (3 oder 4).
+// tabellen: Array<{gruppe, tabelle}> in Gruppenreihenfolge.
+function koSetzliste(tabellen) {
+  const vorrunde = tabellen.filter((t) => !t.gruppe.startsWith('Finale') && !istKo(t.gruppe));
+  if (vorrunde.length !== 2) throw new Error('Der K.-o.-Baum braucht genau zwei Vorrundengruppen.');
+  const [g1, g2] = vorrunde.slice().sort((x, y) => y.tabelle.length - x.tabelle.length || x.gruppe.localeCompare(y.gruppe));
+  return { A: g1.tabelle.map((e) => e.id), B: g2.tabelle.map((e) => e.id) };
+}
 // Alle Ausbullen-Einträge (Terminliste), wie aus der Datenbank: {evening_id, group_name, player_id, rang}.
 let bullAlleAbende = [];
 
@@ -203,13 +216,29 @@ function platzBox(spiele, bull) {
 
 // ---------- Spielplan und Ergebnisse ----------
 
-// Finalspiele tragen den Gruppennamen „Finale Rang n“. Alles andere ist Gruppenphase.
-const istFinale = (s) => s.group_name.startsWith('Finale Rang');
+// Finalspiele tragen den Gruppennamen „Finale Rang n“ oder „KO …“ (K.-o.-Baum, seit 1.4.0). Alles andere ist Gruppenphase.
+const istFinale = (s) => s.group_name.startsWith('Finale Rang') || istKo(s.group_name);
 const gruppenphase = (spiele) => spiele.filter((s) => !istFinale(s));
+
+// Spielername einer Seite; im K.-o.-Baum vor der Entscheidung „Sieger VF2“ usw.
+const nameA = (s) => (s.spieler_a ? (s.a?.anzeigename ?? 'Unbekannt') : quelleText(s.ko_quelle_a));
+const nameB = (s) => (s.spieler_b ? (s.b?.anzeigename ?? 'Unbekannt') : quelleText(s.ko_quelle_b));
+const paarungText = (s) => `${nameA(s)} – ${nameB(s)}`;
+const reihenfolgeVon = (s) => s.reihe ?? (s.slot * 100 + (s.board_plan ?? s.board ?? 0));
+const spielTitel = (s) => (istKo(s.group_name) ? koKurz(s.group_name) : s.group_name);
+const amBoard = (s) => s.legs_a === null && Boolean(s.zugeordnet_am) && s.board !== null;
+
+// Board-Zustand einer Partie (seit 1.4.0: Boards rücken einzeln nach).
+function boardText(s) {
+  if (s.legs_a !== null) return s.board ? `Board ${s.board}` : '';
+  if (amBoard(s)) return s.gestartet_am ? `Board ${s.board} · läuft seit ${uhrzeit(s.gestartet_am)}` : `Board ${s.board} · jetzt dran`;
+  if (!s.spieler_a || !s.spieler_b) return 'Paarung steht noch nicht fest';
+  return 'wartet';
+}
 
 const ERGEBNISSE = [[2, 0], [2, 1], [1, 2], [0, 2]];
 
-function zeichneSpielplan(spiele, nurLesen = false) {
+function zeichneSpielplan(spiele, nurLesen = false, boards = null) {
   const bereich = document.createElement('div');
   bereich.className = 'spielplan';
   if (spiele.length === 0) return bereich;
@@ -218,34 +247,169 @@ function zeichneSpielplan(spiele, nurLesen = false) {
   titel.textContent = 'Spielplan';
   bereich.append(titel);
 
-  const sortiert = spiele.slice().sort((x, y) => x.slot - y.slot || (x.board ?? 0) - (y.board ?? 0) || x.group_name.localeCompare(y.group_name));
-  for (const spiel of sortiert) bereich.append(zeichneSpiel(spiel, nurLesen));
+  const sortiert = spiele.slice().sort((x, y) => reihenfolgeVon(x) - reihenfolgeVon(y) || x.group_name.localeCompare(y.group_name));
+  for (const spiel of sortiert) bereich.append(zeichneSpiel(spiel, nurLesen, boards));
   return bereich;
 }
 
-function zeichneSpiel(spiel, nurLesen = false) {
+// Warum eine Partie noch wartet (Board-Streifen): offene K.-o.-Plätze oder Spieler an einem anderen Board.
+function grundText(grund, spiele) {
+  if (!grund) return '';
+  if (grund.art === 'quelle') return `wartet auf ${grund.quellen.map(quelleText).join(' und ')}`;
+  const namen = new Map();
+  for (const s of spiele) {
+    if (s.spieler_a) namen.set(s.spieler_a, s.a?.anzeigename ?? 'Unbekannt');
+    if (s.spieler_b) namen.set(s.spieler_b, s.b?.anzeigename ?? 'Unbekannt');
+  }
+  return `wartet auf ${grund.spieler.map((id) => namen.get(id) ?? 'Unbekannt').join(' und ')}`;
+}
+
+// Verwaltung und Ergebnisse (seit 1.4.0): je Board die laufende Partie und die voraussichtlich nächste,
+// darunter die Warteschlange mit „Vorziehen“ und „Zurückstellen“.
+function zeichneBoardUebersicht(spiele) {
+  const block = document.createElement('section');
+  block.className = 'verwaltung-block boards-jetzt';
+  if (!spiele.some((s) => s.legs_a === null)) return null;
+  const boards = boardAnzahl(spiele);
+  const titel = document.createElement('h3');
+  titel.textContent = 'An den Boards';
+  block.append(titel);
+  for (const z of boardStreifen(spiele, { boards })) {
+    const zeile = document.createElement('div');
+    zeile.className = `board-zeile ${z.zustand}`;
+    const kopf = document.createElement('p');
+    kopf.className = 'hinweis';
+    kopf.textContent = z.zustand === 'laeuft' ? `Board ${z.board} · läuft seit ${uhrzeit(z.seit)}`
+      : z.zustand === 'dran' ? `Board ${z.board} · dran seit ${uhrzeit(z.seit)}, „Spiel läuft“ noch nicht getippt`
+        : `Board ${z.board} · frei`;
+    zeile.append(kopf);
+    if (z.spiel) {
+      const p = document.createElement('p');
+      p.className = 'paarung';
+      p.textContent = paarungText(z.spiel);
+      zeile.append(p);
+      if (z.zustand === 'dran') zeile.append(spielLaeuftKnopf(z.spiel), boardAktionen(z.spiel, boards));
+    }
+    if (z.danach) {
+      const d = document.createElement('p');
+      d.className = 'hinweis';
+      d.textContent = `${z.spiel ? 'Danach' : 'Als Nächstes'}: ${paarungText(z.danach)}${z.grund ? ` (${grundText(z.grund, spiele)})` : ''}`;
+      zeile.append(d);
+    }
+    block.append(zeile);
+  }
+  const wartend = warteschlange(spiele);
+  if (wartend.length > 0) {
+    const details = document.createElement('details');
+    details.className = 'warteschlange';
+    const sum = document.createElement('summary');
+    sum.textContent = `Warteschlange (${wartend.length}) · Vorziehen und Zurückstellen`;
+    details.append(sum);
+    for (const w of wartend) {
+      const z = document.createElement('div');
+      z.className = 'warte-zeile';
+      const info = document.createElement('p');
+      info.className = 'paarung';
+      info.textContent = paarungText(w);
+      const art = document.createElement('p');
+      art.className = 'hinweis';
+      art.textContent = spielTitel(w);
+      z.append(art, info, boardAktionen(w, boards));
+      details.append(z);
+    }
+    block.append(details);
+  }
+  return block;
+}
+
+// Knopf „Spiel läuft“ (seit 1.4.0): einer der beiden Spieler oder ein Admin, keine Bestätigung.
+function spielLaeuftKnopf(spiel) {
+  const knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.className = 'spiel-laeuft';
+  knopf.textContent = 'Spiel läuft';
+  knopf.title = 'Erst „Spiel läuft“ tippen, dann die Zähl-App starten.';
+  knopf.addEventListener('click', async () => {
+    knopf.disabled = true;
+    const { error } = await supabase.rpc('spiel_laeuft', { p_match: spiel.id });
+    if (error) {
+      statusZeile.textContent = `Nicht gespeichert: ${error.message}`;
+      knopf.disabled = false;
+      return;
+    }
+    await route();
+    statusZeile.textContent = 'Spiel läuft. Viel Erfolg!';
+  });
+  return knopf;
+}
+
+// Admin: wartende Partie auf ein Board vorziehen oder zurückstellen (Notlösung, seit 1.4.0).
+function boardAktionen(spiel, boards) {
+  const zeile = document.createElement('div');
+  zeile.className = 'board-aktionen';
+  if (spiel.legs_a !== null || spiel.gestartet_am || !spiel.spieler_a || !spiel.spieler_b) return zeile;
+  const auswahl = document.createElement('select');
+  auswahl.setAttribute('aria-label', 'Board');
+  for (let b = 1; b <= Math.max(1, boards); b++) auswahl.append(new Option(`Board ${b}`, String(b)));
+  if (spiel.board) auswahl.value = String(spiel.board);
+  const vor = document.createElement('button');
+  vor.type = 'button';
+  vor.className = 'sekundaer';
+  vor.textContent = 'Vorziehen';
+  vor.addEventListener('click', async () => {
+    const { error } = await supabase.rpc('partie_vorziehen', { p_match: spiel.id, p_board: Number(auswahl.value) });
+    if (error) {
+      statusZeile.textContent = `Vorziehen nicht möglich: ${error.message}`;
+      return;
+    }
+    await route();
+    statusZeile.textContent = `${paarungText(spiel)} ist jetzt an Board ${auswahl.value} dran.`;
+  });
+  const zurueck = document.createElement('button');
+  zurueck.type = 'button';
+  zurueck.className = 'sekundaer';
+  zurueck.textContent = 'Zurückstellen';
+  zurueck.addEventListener('click', async () => {
+    const { error } = await supabase.rpc('partie_zurueckstellen', { p_match: spiel.id });
+    if (error) {
+      statusZeile.textContent = `Zurückstellen nicht möglich: ${error.message}`;
+      return;
+    }
+    await route();
+    statusZeile.textContent = `${paarungText(spiel)} zurückgestellt.`;
+  });
+  zeile.append(auswahl, vor, zurueck);
+  return zeile;
+}
+
+function zeichneSpiel(spiel, nurLesen = false, boards = null) {
   const beteiligt = userId === spiel.spieler_a || userId === spiel.spieler_b;
-  const darfEintragen = !nurLesen && (beteiligt || adminModus);
+  const steht = Boolean(spiel.spieler_a && spiel.spieler_b);
+  const darfEintragen = !nurLesen && steht && (beteiligt || adminModus);
   const bestaetigt = Boolean(spiel.bestaetigt_von);
-  const aName = spiel.a?.anzeigename ?? 'Unbekannt';
-  const bName = spiel.b?.anzeigename ?? 'Unbekannt';
 
   const karte = document.createElement('div');
   karte.className = 'spiel';
+  if (amBoard(spiel)) karte.classList.add('am-board');
 
   const kopf = document.createElement('p');
   kopf.className = 'hinweis';
-  kopf.textContent = `Slot ${spiel.slot}${spiel.board ? ` · Board ${spiel.board}` : ''} · Runde ${spiel.runde} · ${spiel.group_name}`;
+  const ort = boardText(spiel);
+  kopf.textContent = istKo(spiel.group_name)
+    ? `${koKurz(spiel.group_name)}${ort ? ` · ${ort}` : ''}`
+    : `Runde ${spiel.runde} · ${spiel.group_name}${ort ? ` · ${ort}` : ''}`;
   karte.append(kopf);
 
   const paarung = document.createElement('p');
   paarung.className = 'paarung';
-  paarung.textContent = `${aName} – ${bName}`;
+  paarung.textContent = paarungText(spiel);
   karte.append(paarung);
 
   const stand = document.createElement('p');
   stand.className = 'hinweis';
-  if (spiel.legs_a === null) {
+  if (!steht) {
+    stand.textContent = 'Die Paarung steht fest, sobald die Spiele davor bestätigt sind.';
+  } else if (spiel.legs_a === null) {
     stand.textContent = 'Noch kein Ergebnis';
   } else if (bestaetigt) {
     stand.textContent = `Bestätigt: ${spiel.legs_a}:${spiel.legs_b}`;
@@ -254,6 +418,8 @@ function zeichneSpiel(spiel, nurLesen = false) {
     stand.textContent = `${wer}: ${spiel.legs_a}:${spiel.legs_b} · wartet auf Bestätigung`;
   }
   karte.append(stand);
+
+  if (!nurLesen && (beteiligt || adminModus) && amBoard(spiel) && !spiel.gestartet_am) karte.append(spielLaeuftKnopf(spiel));
 
   // Der Gegner eines eingetragenen, unbestätigten Ergebnisses bestätigt per Knopf.
   // Ein abweichendes Ergebnis meldet er nur bewusst über den ausklappbaren Bereich.
@@ -296,6 +462,8 @@ function zeichneSpiel(spiel, nurLesen = false) {
   } else if (darfEintragen && (!bestaetigt || adminModus)) {
     karte.append(reihe);
   }
+
+  if (adminModus && !nurLesen && spiel.legs_a === null && boards) karte.append(boardAktionen(spiel, boards));
 
   if (adminModus && !nurLesen && spiel.legs_a !== null) {
     const loeschen = document.createElement('button');
@@ -854,24 +1022,111 @@ function zeichnePaarungen(alle, gruppe, meine) {
   return elemente;
 }
 
+// K.-o.-Baum (seit 1.4.0): Spalten Viertelfinale, Halbfinale, Finale, darunter die Plätze 5–8.
+function zeichneKoBaum(spiele) {
+  const bereich = document.createElement('div');
+  bereich.className = 'ko-baum';
+  const { runden, platzierung } = koSpalten(spiele);
+  const box = (s) => {
+    const k = document.createElement('div');
+    k.className = 'ko-spiel';
+    if (s.spieler_a === userId || s.spieler_b === userId) k.classList.add('meins');
+    const t = document.createElement('p');
+    t.className = 'hinweis';
+    t.textContent = `${koKurz(s.group_name)}${s.legs_a === null && amBoard(s) ? ` · Board ${s.board}` : ''}`;
+    k.append(t);
+    for (const seite of ['a', 'b']) {
+      const z = document.createElement('div');
+      z.className = 'ko-zeile';
+      const n = document.createElement('span');
+      const id = seite === 'a' ? s.spieler_a : s.spieler_b;
+      n.textContent = id ? (seite === 'a' ? nameA(s) : nameB(s)) : koSeite(s, seite);
+      if (!id) n.className = 'offen';
+      const legs = document.createElement('strong');
+      legs.textContent = s.legs_a === null ? '' : String(seite === 'a' ? s.legs_a : s.legs_b);
+      const sieg = s.legs_a !== null && ((seite === 'a') === (s.legs_a > s.legs_b));
+      if (sieg) z.classList.add('sieger');
+      z.append(n, legs);
+      k.append(z);
+    }
+    return k;
+  };
+  const spalten = document.createElement('div');
+  spalten.className = 'ko-spalten';
+  for (const r of runden) {
+    if (r.spiele.length === 0) continue;
+    const sp = document.createElement('div');
+    sp.className = 'ko-spalte';
+    const h = document.createElement('h4');
+    h.textContent = r.titel;
+    sp.append(h, ...r.spiele.map(box));
+    spalten.append(sp);
+  }
+  bereich.append(spalten);
+  for (const p of platzierung) {
+    if (p.spiele.length === 0) continue;
+    const h = document.createElement('h4');
+    h.textContent = p.titel;
+    const reihe = document.createElement('div');
+    reihe.className = 'ko-reihe';
+    reihe.append(...p.spiele.map(box));
+    bereich.append(h, reihe);
+  }
+  return bereich;
+}
+
+// „Du bist dran“ (seit 1.4.0): sobald eine eigene Partie einem Board zugeordnet ist.
+function dranBox(spiele) {
+  const mein = spiele.find((s) => amBoard(s) && (s.spieler_a === userId || s.spieler_b === userId));
+  if (!mein) return null;
+  const gegner = mein.spieler_a === userId ? nameB(mein) : nameA(mein);
+  const box = document.createElement('section');
+  box.className = 'finale-hervorgehoben dran-box';
+  const h = document.createElement('h2');
+  h.textContent = mein.gestartet_am ? `Du spielst: Board ${mein.board} gegen ${gegner}` : `Du bist dran: Board ${mein.board} gegen ${gegner}`;
+  box.append(h);
+  if (!mein.gestartet_am) {
+    const p = document.createElement('p');
+    p.className = 'hinweis';
+    p.textContent = 'Erst „Spiel läuft“ tippen, dann die Zähl-App starten.';
+    box.append(p, spielLaeuftKnopf(mein));
+  }
+  return box;
+}
+
 // Spielplan für Spieler: eigene Paarungen in der Gruppenphase und im Finale,
 // Tabellen, und andere Gruppen auf Knopfdruck.
 function zeichneSpielerPlan(spiele) {
   const bereich = document.createElement('div');
   const meineGruppe = gruppenphase(spiele).filter((s) => s.spieler_a === userId || s.spieler_b === userId);
   const meineFinale = spiele.filter((s) => istFinale(s) && (s.spieler_a === userId || s.spieler_b === userId));
+  const koModus = spiele.some((s) => istKo(s.group_name));
   const gruppe = meineGruppe[0]?.group_name ?? null;
-  const finaleGruppe = meineFinale[0]?.group_name ?? null;
+  const finaleGruppe = koModus ? null : (meineFinale[0]?.group_name ?? null);
+
+  const dran = dranBox(spiele);
+  if (dran) bereich.append(dran);
 
   // Sind alle Spiele bestätigt, sieht jeder seinen Platz des Abends.
   const box = platzBox(spiele, aktuellerBull);
   if (box) bereich.append(box);
 
-  if (!gruppe && !finaleGruppe) {
+  if (!gruppe && !finaleGruppe && meineFinale.length === 0) {
     const leer = document.createElement('p');
     leer.className = 'hinweis';
     leer.textContent = 'Du bist an diesem Abend nicht eingeplant.';
     bereich.append(leer);
+  }
+  if (koModus) {
+    const block = document.createElement('section');
+    block.className = 'finale-hervorgehoben';
+    const titel = document.createElement('h2');
+    titel.textContent = 'K.-o.-Runde';
+    block.append(titel);
+    const meine = meineFinale.slice().sort((x, y) => reihenfolgeVon(x) - reihenfolgeVon(y));
+    for (const s of meine) block.append(zeichneSpiel(s));
+    block.append(zeichneKoBaum(spiele));
+    bereich.append(block);
   }
   if (finaleGruppe) {
     const block = document.createElement('section');
@@ -884,7 +1139,7 @@ function zeichneSpielerPlan(spiele) {
   }
   if (gruppe) {
     const titel = document.createElement('h3');
-    titel.textContent = finaleGruppe ? 'Deine Vorrunde' : 'Deine Paarungen';
+    titel.textContent = finaleGruppe || koModus ? 'Deine Vorrunde' : 'Deine Paarungen';
     bereich.append(titel, ...zeichnePaarungen(gruppenphase(spiele).filter((s) => s.group_name === gruppe), gruppe, meineGruppe));
     bereich.append(zeichneTurnier(spiele, { nur: [gruppe], finale: false }));
   }
@@ -915,6 +1170,7 @@ async function zeichnePlan(abendId, ansicht = 'plan') {
   aktuellerBull = bull
     .filter((b) => b.evening_id === abendId)
     .map((b) => ({ group_name: b.group_name, spieler: b.player_id, rang: b.rang }));
+  aktuellerTurniermodus = abend?.turniermodus ?? null;
   const liste = $('plan-liste');
   liste.replaceChildren();
 
@@ -930,6 +1186,8 @@ async function zeichnePlan(abendId, ansicht = 'plan') {
 
   if (alsErgebnisse) {
     $('plan-teilnehmer').textContent = '';
+    const boardsJetzt = zeichneBoardUebersicht(eigene);
+    if (boardsJetzt) liste.append(boardsJetzt);
     liste.append(zeichneErgebnisseite(abend, eigene));
     return;
   }
@@ -954,6 +1212,8 @@ async function zeichnePlan(abendId, ansicht = 'plan') {
       liste.append(zuErgebnissen);
     }
     liste.append(zeichneAdminBereich(abend, eigene, boardsFuer(abend.id, teilnahmen), zugesagt.length));
+    const boardsJetzt = zeichneBoardUebersicht(eigene);
+    if (boardsJetzt) liste.append(boardsJetzt);
     // Mit nur einer Vorrundengruppe (3 bis 5 Spieler) gibt es kein Finale.
     const vorrunde = gruppenphase(eigene);
     const vorrundenGruppen = new Set(vorrunde.map((s) => s.group_name));
@@ -1066,10 +1326,12 @@ function zeichneErgebnisseite(abend, spiele) {
     return seite;
   }
 
-  const reihenfolge = (x, y) => Number(istFinale(x)) - Number(istFinale(y)) || x.slot - y.slot
-    || (x.board ?? 0) - (y.board ?? 0) || x.group_name.localeCompare(y.group_name);
+  const reihenfolge = (x, y) => Number(istFinale(x)) - Number(istFinale(y)) || reihenfolgeVon(x) - reihenfolgeVon(y)
+    || x.group_name.localeCompare(y.group_name);
   const wartet = spiele.filter((s) => s.legs_a !== null && !s.bestaetigt_von).sort(reihenfolge);
-  const ohne = spiele.filter((s) => s.legs_a === null).sort(reihenfolge);
+  // Zuerst die Spiele an den Boards, dann die Warteschlange.
+  const ohne = spiele.filter((s) => s.legs_a === null)
+    .sort((x, y) => Number(amBoard(y)) - Number(amBoard(x)) || (x.board ?? 0) - (y.board ?? 0) || reihenfolge(x, y));
   const fertig = spiele.filter((s) => s.bestaetigt_von).sort(reihenfolge);
 
   const nachAktion = async (fehlerText, okText) => {
@@ -1088,9 +1350,12 @@ function zeichneErgebnisseite(abend, spiele) {
     info.className = 'erg-info';
     const kopf = document.createElement('span');
     kopf.className = 'hinweis';
-    kopf.textContent = `${istFinale(s) ? 'Finale · ' : ''}Runde ${s.slot}${s.board ? ` · Board ${s.board}` : ''} · ${s.group_name}`;
+    const ort = boardText(s);
+    kopf.textContent = istKo(s.group_name)
+      ? `K.-o. · ${koKurz(s.group_name)}${ort ? ` · ${ort}` : ''}`
+      : `${istFinale(s) ? 'Finale · ' : ''}Runde ${s.runde} · ${s.group_name}${ort ? ` · ${ort}` : ''}`;
     const paarung = document.createElement('strong');
-    paarung.textContent = `${s.a?.anzeigename ?? 'Unbekannt'} – ${s.b?.anzeigename ?? 'Unbekannt'}`;
+    paarung.textContent = paarungText(s);
     info.append(kopf, paarung);
     if (s.legs_a !== null) {
       const stand = document.createElement('span');
@@ -1102,6 +1367,10 @@ function zeichneErgebnisseite(abend, spiele) {
 
     const knoepfe = document.createElement('div');
     knoepfe.className = 'erg-knoepfe';
+    if (!s.spieler_a || !s.spieler_b) {
+      z.append(knoepfe);
+      return z;
+    }
     if (s.legs_a !== null && !s.bestaetigt_von && s.eingetragen_von !== userId) {
       const ok = document.createElement('button');
       ok.type = 'button';
@@ -1171,7 +1440,7 @@ function zeichneVorrundeVerwaltung(abend, spiele) {
     const ausbullen = zeichneAusbullen(abend, vorrunde);
     block.append(zeichneTurnier(vorrunde, { finale: false }));
     if (ausbullen) block.append(ausbullen);
-    block.append(zeichneSpielplan(vorrunde, false));
+    block.append(zeichneSpielplan(vorrunde, false, boardAnzahl(spiele)));
   }
   return block;
 }
@@ -1261,8 +1530,55 @@ function zeichneAusbullen(abend, spiele) {
   return block;
 }
 
+// Verwaltung, K.-o.-Baum (seit 1.4.0): auslosen nach der Vorrunde, dann Baum und Spielplan.
+function zeichneKoVerwaltung(abend, spiele) {
+  const ko = spiele.filter((s) => istKo(s.group_name));
+  const block = document.createElement('section');
+  block.className = 'verwaltung-block finale';
+  const titel = document.createElement('h3');
+  titel.textContent = 'K.-o.-Runde';
+  block.append(titel);
+  const gruppen = gruppenphase(spiele);
+  const gleichstand = offeneGleichstaende(gruppen, aktuellerBull);
+  const anzahl = new Set(gruppen.flatMap((s) => [s.spieler_a, s.spieler_b])).size;
+  const moeglich = !abend.vorzeitig_beendet_am && KO_SPIELER.includes(anzahl)
+    && gruppen.every((s) => s.bestaetigt_von) && gleichstand.length === 0
+    && !ko.some((s) => s.legs_a !== null);
+  const knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.textContent = ko.length > 0 ? 'K.-o.-Baum neu auslosen' : 'K.-o.-Baum auslosen';
+  knopf.disabled = !moeglich;
+  const boardsZeile = document.createElement('label');
+  boardsZeile.className = 'boards-zeile';
+  boardsZeile.textContent = 'Boards für die K.-o.-Runde';
+  const boardsKo = document.createElement('input');
+  boardsKo.type = 'number';
+  boardsKo.min = '1';
+  boardsKo.max = '20';
+  boardsKo.step = '1';
+  boardsKo.value = String(abend.boards ?? 3);
+  boardsZeile.append(boardsKo);
+  knopf.addEventListener('click', () => loseKo(abend, spiele, Number(boardsKo.value)));
+  if (moeglich) block.append(boardsZeile);
+  block.append(knopf);
+  if (ko.length === 0) {
+    const hinweis = document.createElement('p');
+    hinweis.className = 'hinweis';
+    hinweis.textContent = !KO_SPIELER.includes(anzahl)
+      ? `Der K.-o.-Baum ist für 7 oder 8 Spieler gedacht, hier sind es ${anzahl}.`
+      : gleichstand.length > 0
+        ? 'Erst den Gleichstand in der Vorrunde ausbullen (bei den Gruppentabellen), dann den K.-o.-Baum auslosen.'
+        : 'Auslosen, wenn alle Vorrunden-Ergebnisse bestätigt sind. Viertel- und Halbfinale und die Plätze 5–8 im Vorrundenmodus, Finale und Spiel um Platz 3 im Finalmodus.';
+    block.append(hinweis, zeichneTurnier(spiele, { nur: [], finale: true }));
+  } else {
+    block.append(zeichneKoBaum(spiele), zeichneSpielplan(ko, false, boardAnzahl(spiele)));
+  }
+  return block;
+}
+
 // Verwaltung, Finale: nur die Finalspiele, mit eigenem Knopf zum Auslosen.
 function zeichneFinaleVerwaltung(abend, spiele) {
+  if (abend.turniermodus === 'ko') return zeichneKoVerwaltung(abend, spiele);
   const finale = spiele.filter(istFinale);
   const block = document.createElement('section');
   block.className = 'verwaltung-block finale';
@@ -1328,7 +1644,7 @@ function zeichneFinaleVerwaltung(abend, spiele) {
     const ausbullenFinale = zeichneAusbullen(abend, finale);
     block.append(zeichneTurnier(finale, { finale: false }));
     if (ausbullenFinale) block.append(ausbullenFinale);
-    block.append(zeichneSpielplan(finale, false));
+    block.append(zeichneSpielplan(finale, false, boardAnzahl(spiele)));
   }
   return block;
 }
@@ -1666,7 +1982,12 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
         return;
       }
     }
-    // Wert des Turniermodus: "<Gruppen>-h" (Hinrunde) oder "<Gruppen>-hr" (Hin- und Rückrunde).
+    // Wert des Turniermodus: "<Gruppen>-h" (Hinrunde), "<Gruppen>-hr" (Hin- und Rückrunde)
+    // oder "ko" (zwei Gruppen + K.-o.-Baum, seit 1.4.0).
+    if (gruppenAuswahl.value === 'ko') {
+      loseAus(abend, Number(boardsEingabe.value), gemeldet, 2, false, 'ko');
+      return;
+    }
     const [g, runde] = (gruppenAuswahl.value || '').split('-');
     const gruppen = Number(g) || null;
     const rueckrunde = runde ? runde === 'hr' : null;
@@ -1730,7 +2051,8 @@ function zeichneTurnier(spiele, { nur = null, ohne = [], finale = true } = {}) {
   }
 
   // Tabellen für alle Gruppen berechnen, auch für ausgeblendete: das Finale braucht sie.
-  const alleGruppen = [...new Set(spiele.map((s) => s.group_name))]
+  // Der K.-o.-Baum hat keine Tabellen (eigene Darstellung).
+  const alleGruppen = [...new Set(spiele.filter((s) => !istKo(s.group_name)).map((s) => s.group_name))]
     .sort((a, b) => (a.startsWith('Finale') ? 1 : 0) - (b.startsWith('Finale') ? 1 : 0) || a.localeCompare(b));
   const berechnet = new Map();
   for (const gruppe of alleGruppen) {
@@ -1797,7 +2119,26 @@ function zeichneTurnier(spiele, { nur = null, ohne = [], finale = true } = {}) {
 
   const alleBestaetigt = gruppenphase(spiele).every((s) => s.bestaetigt_von);
   const mehrereGruppen = new Set(gruppenphase(spiele).map((s) => s.group_name)).size >= 2;
-  if (finale && mehrereGruppen && alleBestaetigt && !spiele.some(istFinale)) {
+  if (finale && mehrereGruppen && alleBestaetigt && !spiele.some(istFinale) && aktuellerTurniermodus === 'ko') {
+    const finaleEl = document.createElement('div');
+    finaleEl.className = 'finale';
+    const titel = document.createElement('h3');
+    titel.textContent = 'K.-o.-Baum (Vorschau)';
+    finaleEl.append(titel);
+    const liste = document.createElement('ul');
+    try {
+      for (const m of koBaum(koSetzliste(alleGruppen.map((g) => ({ gruppe: g, tabelle: berechnet.get(g).tabelle }))))) {
+        if (!m.a || !m.b) continue;
+        const li = document.createElement('li');
+        li.textContent = `${koKurz(m.group)}: ${namen.get(m.a) ?? 'Unbekannt'} – ${namen.get(m.b) ?? 'Unbekannt'}`;
+        liste.append(li);
+      }
+    } catch (e) {
+      liste.append(Object.assign(document.createElement('li'), { textContent: e.message }));
+    }
+    finaleEl.append(liste);
+    bereich.append(finaleEl);
+  } else if (finale && mehrereGruppen && alleBestaetigt && !spiele.some(istFinale)) {
     const finaleEl = document.createElement('div');
     finaleEl.className = 'finale';
     const titel = document.createElement('h3');
@@ -1871,7 +2212,7 @@ function starteLiveAktualisierung() {
 
 // ---------- Auslosung (Admin) ----------
 
-async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde = null) {
+async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde = null, turniermodus = null) {
   if (!Number.isInteger(boards) || boards < 1) {
     statusZeile.textContent = 'Bitte eine Boards-Anzahl von mindestens 1 eintragen.';
     return;
@@ -1901,7 +2242,12 @@ async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde =
   const frage = new Date(abend.anmeldeschluss) > new Date()
     ? `Die Anmeldung läuft noch bis ${zeitText(abend.anmeldeschluss)}. Trotzdem jetzt auslosen? Ein vorhandener Spielplan wird ersetzt.`
     : `Jetzt für ${namen.size} Spieler auslosen? Ein vorhandener Spielplan wird ersetzt.`;
-  const gruppenText = plan.groups.map((g) => g.players.length).join('/') + (plan.rueckrunde ? ', Hin- und Rückrunde' : '');
+  if (turniermodus === 'ko' && !KO_SPIELER.includes(namen.size)) {
+    statusZeile.textContent = `Der K.-o.-Baum ist für 7 oder 8 Spieler gedacht, zugesagt haben ${namen.size}.`;
+    return;
+  }
+  const gruppenText = plan.groups.map((g) => g.players.length).join('/') + (plan.rueckrunde ? ', Hin- und Rückrunde' : '')
+    + (turniermodus === 'ko' ? ', danach K.-o.-Baum' : '');
   if (!confirm(`Mit ${boards} Boards auslosen (gemeldet: ${gemeldet}). Gruppen ${gruppenText}, ca. ${plan.estimatedMinutes} min.\n\n${frage}`)) {
     statusZeile.textContent = '';
     return;
@@ -1917,7 +2263,7 @@ async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde =
     slot.map((m, j) => ({ group: m.group, runde: m.round, slot: i + 1, board: m.board ?? j + 1, a: m.a, b: m.b })),
   );
 
-  const { error: fehlerRpc } = await supabase.rpc('auslosen', { p_evening: abend.id, p_matches: matches });
+  const { error: fehlerRpc } = await supabase.rpc('auslosen', { p_evening: abend.id, p_matches: matches, p_turniermodus: turniermodus });
   if (fehlerRpc) {
     statusZeile.textContent = `Auslosung fehlgeschlagen: ${fehlerRpc.message}`;
     return;
@@ -2013,6 +2359,56 @@ async function loseFinale(abend, spiele, boardsWahl = null) {
   }
   await route();
   statusZeile.textContent = `Finale ausgelost: ${plan.matchCount} Spiele in ${plan.slots.length} Runden.`;
+}
+
+// K.-o.-Baum auslosen (seit 1.4.0): Setzliste aus den beiden Vorrundentabellen, Viertelfinale überkreuz.
+async function loseKo(abend, spiele, boards) {
+  const gruppenSpiele = gruppenphase(spiele);
+  if (offeneGleichstaende(gruppenSpiele, aktuellerBull).length > 0) {
+    statusZeile.textContent = 'Erst den Gleichstand in der Vorrunde ausbullen, dann den K.-o.-Baum auslosen.';
+    return;
+  }
+  if (!Number.isInteger(boards) || boards < 1) {
+    statusZeile.textContent = 'Bitte eine Boards-Anzahl von mindestens 1 eintragen.';
+    return;
+  }
+  const namen = new Map();
+  for (const s of gruppenSpiele) {
+    namen.set(s.spieler_a, s.a?.anzeigename ?? 'Unbekannt');
+    namen.set(s.spieler_b, s.b?.anzeigename ?? 'Unbekannt');
+  }
+  const tabellen = [...new Set(gruppenSpiele.map((s) => s.group_name))].sort().map((gruppe) => {
+    const gs = gruppenSpiele.filter((s) => s.group_name === gruppe);
+    const ids = [...new Set(gs.flatMap((s) => [s.spieler_a, s.spieler_b]))];
+    return {
+      gruppe,
+      tabelle: gruppenTabelle(ids, gs.map((s) => ({ a: s.spieler_a, b: s.spieler_b, legsA: s.legs_a, legsB: s.legs_b })),
+        bullFuer(aktuellerBull, gruppe)),
+    };
+  });
+  let baum;
+  try {
+    baum = koBaum(koSetzliste(tabellen), boards);
+  } catch (e) {
+    statusZeile.textContent = `K.-o.-Baum nicht möglich: ${e.message}`;
+    return;
+  }
+  const vf = baum.filter((m) => m.a && m.b && m.group.includes('Viertelfinale'))
+    .map((m) => `${koKurz(m.group)}: ${namen.get(m.a)} – ${namen.get(m.b)}`).join('\n');
+  const freilos = baum.find((m) => m.group.includes('Halbfinale') && m.a);
+  const frage = `K.-o.-Baum jetzt auslosen? ${baum.length} Spiele an ${boards} Board(s).\n\n${vf}`
+    + (freilos ? `\n${namen.get(freilos.a)}: Freilos, direkt im Halbfinale.` : '');
+  if (!confirm(frage)) return;
+  const { error } = await supabase.rpc('ko_auslosen', {
+    p_evening: abend.id,
+    p_matches: baum.map((m) => ({ group: m.group, reihe: m.reihe, board: m.board, a: m.a, b: m.b, quelle_a: m.quelle_a, quelle_b: m.quelle_b })),
+  });
+  if (error) {
+    statusZeile.textContent = `K.-o.-Auslosung fehlgeschlagen: ${error.message}`;
+    return;
+  }
+  await route();
+  statusZeile.textContent = `K.-o.-Baum ausgelost: ${baum.length} Spiele.`;
 }
 
 // ---------- Termine als Kalenderdatei ----------

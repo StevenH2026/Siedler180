@@ -3,7 +3,9 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { starteAvatarSchmuck } from './src/avatar.js?v=1';
 import { SPIELMODI, modusVon, modusKurz, finaleAbweichend } from './src/spielmodus.js?v=3';
-import { gruppenTabellen, abendPlaetze, rundenStand, finaleUebersicht, ergebnisListe, offeneGleichstaende, bullFuer } from './src/abend.js?v=9';
+import { gruppenTabellen, abendPlaetze, rundenStand, finaleUebersicht, ergebnisListe, offeneGleichstaende, bullFuer, istFinale } from './src/abend.js?v=10';
+import { boardStreifen, boardAnzahl, warteschlange, belegteSpieler } from './src/boards.js?v=1';
+import { istKo, koBaum, koKurz, koSeite, koSpalten, koDoppelOut, quelleText } from './src/ko.js?v=1';
 
 // Leinwand: zeigt den vom Admin markierten Abend, solange er läuft (nicht gewertet, nicht abgesagt,
 // höchstens 12 Stunden nach Beginn). Die Lesefunktion liefert nur an angemeldete Admins Daten; die Leinwand
@@ -127,10 +129,13 @@ function baueFolien() {
   const ranglisteFolie = ranglisteSeiten();
   const spielplanFolie = { titel: 'Spielplan', typ: 'spielplan' };
   // Finalübersicht nur, wenn es ein Finale geben kann (mindestens zwei Vorrundengruppen).
-  const finaleFolie = gruppen.length >= 2 ? [{ titel: 'Weg ins Finale', typ: 'finale' }] : [];
+  // Im K.-o.-Modus (seit 1.4.0) stattdessen der Turnierbaum.
+  const koModus = abendDaten.turniermodus === 'ko' || spiele.some((s) => istKo(s.group_name));
+  const finaleFolie = gruppen.length < 2 ? []
+    : koModus ? [{ titel: 'Turnierbaum', typ: 'ko' }] : [{ titel: 'Weg ins Finale', typ: 'finale' }];
   // Am Ende des Abends (alle Spiele bestätigt): statt des Spielplans alle Ergebnisse, seitenweise.
   const amEnde = rundenStand(spiele).alleBestaetigt
-    && !(gruppen.length >= 2 && !spiele.some((s) => s.group_name.startsWith('Finale Rang')))
+    && !(gruppen.length >= 2 && !spiele.some((s) => istFinale(s.group_name)))
     && offeneGleichstaende(spiele, bull).length === 0;
   const ergebnisFolien = amEnde ? ergebnisSeiten() : [];
   const start = amEnde ? [] : [spielplanFolie];
@@ -234,9 +239,9 @@ function ergebnisseAnsicht(liste) {
   const hülle = document.createElement('div');
   hülle.className = 'spielplan-leinwand ergebnisse-leinwand liste-leinwand';
   hülle.append(faerbeGruppenSpalte(tabelle(kopf, liste.map((s) => [
-    s.group_name.startsWith('Finale Rang') ? `Finale ${s.slot}` : String(s.slot),
+    istKo(s.group_name) ? 'K.-o.' : s.group_name.startsWith('Finale Rang') ? `Finale ${s.runde}` : String(s.runde),
     ...(mitBoard ? [s.board ? String(s.board) : '–'] : []),
-    s.group_name,
+    istKo(s.group_name) ? koKurz(s.group_name) : s.group_name,
     `${s.spieler_a} – ${s.spieler_b}`,
     `${s.legs_a}:${s.legs_b}`,
   ])), mitBoard ? 2 : 1));
@@ -250,60 +255,192 @@ function absatz(text, klasse = '') {
   return p;
 }
 
-function rundenTitel(runde) {
-  return runde.finale ? `Finale, Runde ${runde.slot}` : `Runde ${runde.slot}`;
+// Name einer Seite (Leinwand: Kennung = Spielername); offene K.-o.-Plätze als „Sieger VF2“.
+const seiteA = (s) => s.spieler_a ?? quelleText(s.ko_quelle_a);
+const seiteB = (s) => s.spieler_b ?? quelleText(s.ko_quelle_b);
+const paarung = (s) => `${seiteA(s)} – ${seiteB(s)}`;
+const titelVon = (s) => (istKo(s.group_name) ? koKurz(s.group_name) : s.group_name);
+
+function uhrzeit(iso) {
+  return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 }
 
-function ergebnisText(s) {
-  if (s.legs_a === null || s.legs_a === undefined) return 'läuft';
-  return s.bestaetigt_von ? `${s.legs_a}:${s.legs_b}` : `${s.legs_a}:${s.legs_b} (unbestätigt)`;
+function grundText(grund) {
+  if (!grund) return '';
+  if (grund.art === 'quelle') return `wartet auf ${grund.quellen.map(quelleText).join(' und ')}`;
+  return `wartet auf ${grund.spieler.join(' und ')}`;
 }
 
-// Spielplan: laufende Runde mit Ergebnissen, darunter die nächste Runde und wer pausiert.
+// Modus einer Partie im K.-o.-Modus: Finale und Spiel um Platz 3 im Finalmodus.
+function modusVonSpiel(s) {
+  if (!finaleAbweichend(abendDaten)) return '';
+  const finalmodus = istKo(s.group_name) ? koDoppelOut(s.group_name) : s.group_name.startsWith('Finale Rang');
+  return SPIELMODI[finalmodus ? (abendDaten.spielmodus_finale ?? modusVon(abendDaten)) : modusVon(abendDaten)]?.kurz ?? '';
+}
+
+// Board-Streifen (seit 1.4.0): fest oben auf jeder Folie außer den Ranglisten.
+function zeichneStreifen(folie) {
+  const el = $('streifen');
+  const offen = spiele.some((s) => s.legs_a === null || s.legs_a === undefined);
+  const aus = !folie || abschluss || !offen || ['rangliste', 'gesamt'].includes(folie.typ);
+  el.hidden = Boolean(aus);
+  if (aus) {
+    el.replaceChildren();
+    return;
+  }
+  const zeilen = boardStreifen(spiele, { boards: boardAnzahl(spiele) });
+  el.replaceChildren(...zeilen.map((z) => {
+    const k = document.createElement('div');
+    k.className = `board-karte ${z.zustand}`;
+    const kopf = document.createElement('div');
+    kopf.className = 'board-kopf';
+    kopf.textContent = `Board ${z.board}`;
+    const zustand = document.createElement('span');
+    zustand.className = 'board-zustand';
+    zustand.textContent = z.zustand === 'laeuft' ? `läuft seit ${uhrzeit(z.seit)}`
+      : z.zustand === 'dran' ? 'jetzt dran' : 'frei';
+    kopf.append(zustand);
+    k.append(kopf);
+    if (z.spiel) {
+      const p = document.createElement('div');
+      p.className = 'paarung board-jetzt';
+      p.textContent = paarung(z.spiel);
+      const info = document.createElement('div');
+      info.className = 'board-info';
+      info.textContent = [titelVon(z.spiel), modusVonSpiel(z.spiel)].filter(Boolean).join(' · ');
+      k.append(p, info);
+    }
+    if (z.danach) {
+      const d = document.createElement('div');
+      d.className = 'board-danach';
+      const label = document.createElement('span');
+      label.className = 'board-label';
+      label.textContent = z.spiel ? 'danach' : 'als Nächstes';
+      const n = document.createElement('span');
+      n.className = 'paarung';
+      n.textContent = paarung(z.danach);
+      d.append(label, n);
+      if (z.grund) d.append(Object.assign(document.createElement('span'), { className: 'board-grund', textContent: grundText(z.grund) }));
+      k.append(d);
+    }
+    return k;
+  }));
+}
+
+// Spielplan (seit 1.4.0 boardweise): Warteschlange in Spielreihenfolge und wer gerade Pause hat.
 function spielplanAnsicht() {
-  const stand = rundenStand(spiele);
   const hülle = document.createElement('div');
   hülle.className = 'spielplan-leinwand';
-  if (!stand.jetzt) {
+  const offen = spiele.filter((s) => s.legs_a === null || s.legs_a === undefined);
+  if (offen.length === 0) {
     const gleich = offeneGleichstaende(spiele, bull);
     if (gleich.length > 0) {
       for (const g of gleich) hülle.append(absatz(`Gleichstand in ${g.gruppe}: ${g.ids.join(', ')}. Bitte ausbullen!`, 'gross'));
       return hülle;
     }
-    hülle.append(absatz(stand.alleBestaetigt && gruppen.length >= 2 && !stand.finaleAusgelost
-      ? 'Vorrunde beendet. Das Finale wird gleich ausgelost.'
+    const finaleFehlt = gruppen.length >= 2 && !spiele.some((s) => istFinale(s.group_name));
+    hülle.append(absatz(finaleFehlt
+      ? (abendDaten.turniermodus === 'ko' ? 'Vorrunde beendet. Der K.-o.-Baum wird gleich ausgelost.' : 'Vorrunde beendet. Das Finale wird gleich ausgelost.')
       : 'Alle Spiele sind gespielt.', 'gross'));
     return hülle;
   }
-  const jetzt = document.createElement('section');
-  const h = document.createElement('h3');
-  h.textContent = `Jetzt: ${rundenTitel(stand.jetzt)}`;
-  const mitBoard = stand.jetzt.spiele.some((s) => s.board);
-  jetzt.append(h, faerbeGruppenSpalte(tabelle(mitBoard ? ['Board', 'Gruppe', 'Paarung', 'Ergebnis'] : ['Gruppe', 'Paarung', 'Ergebnis'],
-    stand.jetzt.spiele.map((s) => [
-      ...(mitBoard ? [s.board ? String(s.board) : '–'] : []),
-      s.group_name, `${s.spieler_a} – ${s.spieler_b}`, ergebnisText(s),
-    ])), mitBoard ? 1 : 0));
-  // Wer in derselben Phase gerade kein Spiel hat.
-  const phase = spiele.filter((s) => s.group_name.startsWith('Finale Rang') === stand.jetzt.finale);
-  const alle = new Set(phase.flatMap((s) => [s.spieler_a, s.spieler_b]));
-  for (const s of stand.jetzt.spiele) { alle.delete(s.spieler_a); alle.delete(s.spieler_b); }
-  if (alle.size > 0) jetzt.append(absatz(`Pause: ${[...alle].join(', ')}`, 'hinweis'));
-  hülle.append(jetzt);
-
-  if (stand.naechste) {
-    const danach = document.createElement('section');
-    const h2 = document.createElement('h3');
-    h2.textContent = `Als Nächstes: ${rundenTitel(stand.naechste)}`;
-    const naechsteMitBoard = stand.naechste.spiele.some((s) => s.board);
-    danach.append(h2, faerbeGruppenSpalte(tabelle(naechsteMitBoard ? ['Board', 'Gruppe', 'Paarung'] : ['Gruppe', 'Paarung'],
-      stand.naechste.spiele.map((s) => [
-        ...(naechsteMitBoard ? [s.board ? String(s.board) : '–'] : []),
-        s.group_name, `${s.spieler_a} – ${s.spieler_b}`,
-      ])), naechsteMitBoard ? 1 : 0));
-    hülle.append(danach);
+  const wartend = warteschlange(spiele).slice(0, 8);
+  const belegt = belegteSpieler(spiele);
+  if (wartend.length > 0) {
+    const abschnitt = document.createElement('section');
+    const h = document.createElement('h3');
+    h.textContent = 'Als Nächstes';
+    abschnitt.append(h, faerbeGruppenSpalte(tabelle(['Spiel', 'Paarung', ''], wartend.map((s) => {
+      const fehlt = [s.spieler_a, s.spieler_b].filter((p) => p && belegt.has(p));
+      const hinweis = !s.spieler_a || !s.spieler_b ? 'Paarung offen' : fehlt.length > 0 ? `wartet auf ${fehlt.join(' und ')}` : '';
+      return [titelVon(s), paarung(s), hinweis];
+    })), 0));
+    hülle.append(abschnitt);
   }
+  // Wer in dieser Phase gerade nicht am Board steht.
+  const phase = spiele.filter((s) => istFinale(s.group_name) === offen.some((o) => istFinale(o.group_name)));
+  const alle = new Set(phase.flatMap((s) => [s.spieler_a, s.spieler_b]).filter(Boolean));
+  for (const p of belegt) alle.delete(p);
+  if (alle.size > 0) hülle.append(absatz(`Pause: ${[...alle].join(', ')}`, 'hinweis'));
   return hülle;
+}
+
+// K.-o.-Modus (seit 1.4.0): links die Vorrundengruppen, rechts der Turnierbaum (vor der Auslosung: Vorschau).
+function koAnsicht() {
+  const raster = document.createElement('div');
+  raster.className = 'finale-leinwand ko-leinwand';
+  const links = document.createElement('section');
+  const vorrundeFertig = spiele.filter((s) => !istFinale(s.group_name)).every((s) => s.bestaetigt_von);
+  links.append(Object.assign(document.createElement('h3'), { textContent: vorrundeFertig ? 'Vorrunde' : 'Vorrunde (Zwischenstand)' }));
+  for (const g of gruppen) {
+    const titel = document.createElement('h4');
+    titel.textContent = g.gruppe;
+    titel.style.color = gruppenFarbe(g.gruppe) ?? '';
+    links.append(titel, faerbeKopf(tabelle(['Platz', 'Spieler'],
+      g.tabelle.map((e) => [g.hatErgebnis ? String(e.rang) : '–', e.id])), gruppenFarbe(g.gruppe)));
+    if (bullFuer(bull, g.gruppe)) links.append(absatz(AUSBULLEN_VERMERK, 'hinweis'));
+  }
+  const rechts = document.createElement('section');
+  rechts.className = 'ko-baum';
+  const ko = spiele.filter((s) => istKo(s.group_name));
+  if (ko.length === 0) {
+    rechts.append(Object.assign(document.createElement('h3'), { textContent: vorrundeFertig ? 'Viertelfinale' : 'Viertelfinale (vorläufig)' }));
+    try {
+      if (gruppen.length !== 2 || !gruppen.every((g) => g.hatErgebnis)) throw new Error('Die Paarungen stehen fest, sobald jede Gruppe Ergebnisse hat.');
+      const [g1, g2] = gruppen.slice().sort((x, y) => y.tabelle.length - x.tabelle.length || x.gruppe.localeCompare(y.gruppe));
+      const baum = koBaum({ A: g1.tabelle.map((e) => e.id), B: g2.tabelle.map((e) => e.id) });
+      for (const m of baum) {
+        if (m.group.includes('Viertelfinale')) rechts.append(absatz(`${koKurz(m.group)}: ${m.a} – ${m.b}`));
+        else if (m.group.includes('Halbfinale') && m.a) rechts.append(absatz(`${m.a}: Freilos, direkt im Halbfinale`, 'hinweis'));
+      }
+    } catch (e) {
+      rechts.append(absatz(e.message, 'hinweis'));
+    }
+  } else {
+    const { runden, platzierung } = koSpalten(spiele);
+    const box = (s) => {
+      const k = document.createElement('div');
+      k.className = 'ko-spiel';
+      if ((s.legs_a === null || s.legs_a === undefined) && s.zugeordnet_am && s.board) k.classList.add('am-board');
+      const t = document.createElement('div');
+      t.className = 'ko-titel';
+      const ort = (s.legs_a === null || s.legs_a === undefined) && s.zugeordnet_am && s.board ? ` · Board ${s.board}` : '';
+      t.textContent = `${koKurz(s.group_name)}${ort}`;
+      k.append(t);
+      for (const seite of ['a', 'b']) {
+        const z = document.createElement('div');
+        z.className = 'ko-zeile';
+        const n = document.createElement('div');
+        n.className = (seite === 'a' ? s.spieler_a : s.spieler_b) ? 'name' : 'name offen';
+        n.textContent = koSeite(s, seite);
+        const l = document.createElement('strong');
+        l.textContent = s.legs_a === null || s.legs_a === undefined ? '' : String(seite === 'a' ? s.legs_a : s.legs_b);
+        if (s.legs_a !== null && s.legs_a !== undefined && (seite === 'a') === (s.legs_a > s.legs_b)) z.classList.add('sieger');
+        z.append(n, l);
+        k.append(z);
+      }
+      return k;
+    };
+    const spalten = document.createElement('div');
+    spalten.className = 'ko-spalten';
+    for (const r of runden) {
+      if (r.spiele.length === 0) continue;
+      const sp = document.createElement('div');
+      sp.className = 'ko-spalte';
+      sp.append(Object.assign(document.createElement('h4'), { textContent: r.titel }), ...r.spiele.map(box));
+      spalten.append(sp);
+    }
+    rechts.append(spalten);
+    for (const p of platzierung) {
+      if (p.spiele.length === 0) continue;
+      const reihe = document.createElement('div');
+      reihe.className = 'ko-reihe';
+      reihe.append(...p.spiele.map(box));
+      rechts.append(Object.assign(document.createElement('h4'), { textContent: p.titel }), reihe);
+    }
+  }
+  raster.append(links, rechts);
+  return raster;
 }
 
 // Weg ins Finale: links die Vorrundengruppen, rechts die Finalgruppen mit den Plätzen.
@@ -362,6 +499,7 @@ function finaleAnsicht() {
 function zeigeFolie() {
   if (!abendDaten) return;
   if (folien.length === 0) {
+    zeichneStreifen(null);
     $('folie-titel').textContent = '';
     $('fortschritt').textContent = '';
     $('bildschirm').replaceChildren();
@@ -369,6 +507,7 @@ function zeigeFolie() {
   }
   index = Math.min(index, folien.length - 1);
   const folie = folien[index];
+  zeichneStreifen(folie);
   $('folie-titel').textContent = folie.titel;
   $('folie-titel').style.color = folie.typ === 'gruppe' ? (gruppenFarbe(folie.daten?.gruppe) ?? '') : '';
   $('fortschritt').textContent = folien.length > 1 ? `Seite ${index + 1} von ${folien.length}` : '';
@@ -381,6 +520,8 @@ function zeigeFolie() {
     $('bildschirm').replaceChildren(spielplanAnsicht());
   } else if (folie.typ === 'finale') {
     $('bildschirm').replaceChildren(finaleAnsicht());
+  } else if (folie.typ === 'ko') {
+    $('bildschirm').replaceChildren(koAnsicht());
   } else if (folie.typ === 'gruppe') {
     $('bildschirm').replaceChildren(gruppenTabelle(folie.daten));
   } else if (folie.typ === 'alle') {
@@ -469,6 +610,7 @@ async function laden() {
     $('folie-titel').textContent = '';
     $('fortschritt').textContent = '';
     $('bildschirm').replaceChildren();
+    zeichneStreifen(null);
     const { data: sitzung } = await supabase.auth.getSession();
     $('hinweis').textContent = sitzung.session
       ? 'Kein laufender Abend für die Leinwand markiert (oder der Abend ist bereits gewertet).'
@@ -480,10 +622,18 @@ async function laden() {
   abendDaten = data.abend;
   // Die Funktion liefert Aliase statt Kennungen, daher ist der Alias die Spielerkennung hier.
   spiele = data.spiele.map((m) => ({
+    id: m.id,
     group_name: m.group_name,
     runde: m.runde,
     slot: m.slot,
     board: m.board ?? null,
+    board_plan: m.board_plan ?? m.board ?? null,
+    reihe: m.reihe ?? null,
+    zugeordnet_am: m.zugeordnet_am ?? null,
+    gestartet_am: m.gestartet_am ?? null,
+    eingetragen_am: m.eingetragen_am ?? null,
+    ko_quelle_a: m.ko_quelle_a ?? null,
+    ko_quelle_b: m.ko_quelle_b ?? null,
     spieler_a: m.a,
     spieler_b: m.b,
     legs_a: m.legs_a,
@@ -493,7 +643,9 @@ async function laden() {
   bull = (data.ausbullen ?? []).map((b) => ({ group_name: b.group_name, spieler: b.spieler, rang: b.rang }));
   gruppen = gruppenTabellen(spiele, bull);
   $('kopf').textContent = `${abendDaten.ort ?? 'Siedlerkeller'} · ${zeitText(abendDaten.beginn_at)}`
-    + ` · ${finaleAbweichend(abendDaten) ? `Vorrunde ${modusKurz(abendDaten).replace(' / ', ' · ')}` : SPIELMODI[modusVon(abendDaten)].label}`
+    + ` · ${finaleAbweichend(abendDaten)
+      ? `${abendDaten.turniermodus === 'ko' ? 'Vorrunde, Viertel-, Halbfinale ' : 'Vorrunde '}${modusKurz(abendDaten).replace(' / ', ' · ')}`
+      : SPIELMODI[modusVon(abendDaten)].label}`
     + `${abendDaten.vorzeitig_beendet ? ' · vorzeitig beendet' : ''}`;
   $('hinweis').textContent = spiele.length === 0 ? 'Für diesen Abend sind noch keine Spiele ausgelost.' : '';
 

@@ -204,7 +204,7 @@ test('6 Spieler bleiben bei zwei Gruppen', () => {
 
 test('turnierModi: alle Gruppenzahlen mit und ohne Rückrunde, passende zuerst', () => {
   const modi = turnierModi({ players: 7, boards: 2 });
-  assert.deepEqual(modi.map((m) => m.wert).sort(), ['1-h', '1-hr', '2-h', '2-hr']);
+  assert.deepEqual(modi.map((m) => m.wert).sort(), ['1-h', '1-hr', '2-h', '2-hr', 'ko']);
   const passend = modi.filter((m) => m.passt);
   assert.ok(passend.length > 0);
   assert.ok(modi.findIndex((m) => !m.passt) === -1 || modi.findIndex((m) => !m.passt) >= passend.length);
@@ -315,4 +315,18 @@ test('turnierModi: Finale mit eigener Dauer je Runde', () => {
   const getrennt = turnierModi({ players: 8, boards: 2, minutesPerSlot: 15, minutesPerSlotFinale: 25 }).find((o) => o.wert === '2-h');
   const finaleRunden = (getrennt.minuten - gleich.minuten) / 10;
   assert.ok(Number.isInteger(finaleRunden) && finaleRunden > 0, 'Differenz = Finalrunden × 10 min');
+});
+
+test('Turniermodus K.-o.-Baum nur bei 7 oder 8 Spielern, mit Zeitschätzung aus dem Nachrücken', async () => {
+  const { turnierModi } = await import('../src/draw.js');
+  for (const n of [6, 9, 12]) {
+    assert.ok(!turnierModi({ players: n, boards: 3, minutesPerSlot: 12 }).some((o) => o.ko), `${n} Spieler ohne K.-o.`);
+  }
+  const sieben = turnierModi({ players: 7, boards: 3, minutesPerSlot: 12, minutesPerSlotFinale: 20 }).find((o) => o.ko);
+  assert.equal(sieben.wert, 'ko');
+  assert.deepEqual(sieben.groessen, [4, 3]);
+  assert.equal(sieben.minuten, 36 + 44);
+  const acht = turnierModi({ players: 8, boards: 3, minutesPerSlot: 12, minutesPerSlotFinale: 20 }).find((o) => o.ko);
+  assert.equal(acht.minuten, 48 + 60);
+  assert.equal(acht.finaleSpiele, 12);
 });
