@@ -326,22 +326,26 @@ a.knopf-link.sekundaer { border: 1.5px solid var(--gruen); color: var(--gruen); 
 
 /* 1.4.0: K.-o.-Baum (App und Leinwand) */
 .ko-baum { margin: .5em 0; }
-.ko-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6em; align-items: center; }
+.ko-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .6em; align-items: center; }
 .ko-spalte { display: grid; gap: .5em; }
 .ko-spalte h4, .ko-baum > h4 { margin: .2em 0; font-size: .85em; color: #44544b; }
 .ko-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5em; }
-.ko-spiel { border: 1px solid #c9d6ce; border-radius: 8px; padding: .3em .5em; background: #fff; }
+.ko-spiel { border: 1px solid #c9d6ce; border-radius: 8px; padding: .3em .5em; background: #fff; min-width: 0; overflow: hidden; }
+/* 1.4.1: Kacheln dürfen schmaler werden, ohne in die Nachbarspalte zu ragen; lange Namen werden gekürzt, die Legs bleiben sichtbar. */
+.ko-spalten > *, .ko-reihe > * { min-width: 0; }
+.ko-zeile .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ko-zeile strong { flex-shrink: 0; }
 .ko-spiel.meins { border-color: #1f6b4a; box-shadow: 0 0 0 2px #cfe6d8; }
 .ko-spiel.am-board { border-color: #f2c94c; }
 .ko-spiel .hinweis, .ko-titel { margin: 0 0 .2em; font-size: .75em; }
 .ko-zeile { display: flex; justify-content: space-between; gap: .5em; }
 .ko-zeile .offen { font-style: italic; color: #6b7a71; }
 .ko-zeile.sieger { font-weight: 700; }
-.leinwand .ko-baum .ko-spalte h4, .leinwand .ko-baum > h4 { color: #9fd3b4; font-size: 2.7vh; }
+.leinwand .ko-baum .ko-spalte h4, .leinwand .ko-baum > h4 { color: #9fd3b4; font-size: min(2.7vh, 1.6vw); }
 .leinwand .ko-spiel { background: #163b2b; border-color: #24503c; padding: .5vh .8vw; }
 .leinwand .ko-spiel.am-board { border-color: #f2c94c; }
-.leinwand .ko-titel { color: #9fd3b4; font-size: 2vh; }
-.leinwand .ko-zeile { font-size: 2.6vh; }
+.leinwand .ko-titel { color: #9fd3b4; font-size: min(2vh, 1.2vw); }
+.leinwand .ko-zeile { font-size: min(2.6vh, 1.5vw); }
 .leinwand .ko-zeile .offen { color: #a9c4b4; }
 .leinwand .ko-zeile.sieger { color: #f2c94c; }
 .leinwand .ko-leinwand { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
@@ -359,3 +363,9 @@ a.knopf-link.sekundaer { border: 1.5px solid var(--gruen); color: var(--gruen); 
 .dran-box h2 { margin: .2em 0; }
 button.spiel-laeuft { background: #1f6b4a; color: #fff; }
 .board-aktionen button { width: auto; flex: 1 1 auto; margin: 0; padding: .45em .8em; }
+
+/* 1.4.1: Vorrunde nach Abschluss eingeklappt (Verwaltung). */
+.vorrunde-eingeklappt > summary { cursor: pointer; font-weight: 600; margin: .4em 0; }
+/* 1.4.1: Turnierbaum oben bündig mit „Vorrunde“ (Leinwand). */
+.leinwand .ko-leinwand .ko-baum { margin-top: 0; }
+.leinwand .ko-leinwand .ko-spalte > h4:first-child { margin-top: 0; }

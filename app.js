@@ -9,7 +9,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=25';
+import { APP_VERSION } from './src/version.js?v=26';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -186,6 +186,9 @@ async function ladeAbende() {
 let aktuellerBull = [];
 // Turniermodus des gerade angezeigten Abends: 'ko' (K.-o.-Baum, seit 1.4.0) oder null (Finalgruppen).
 let aktuellerTurniermodus = null;
+// Eingaben „Boards am Abend“ und „Turniermodus“ je Abend merken (1.4.1). Sonst setzt jedes Neuzeichnen
+// (z. B. „Modus speichern“) sie zurück und es wird versehentlich im falschen Modus ausgelost.
+const auslosungsWahl = new Map();
 
 // Setzliste für den K.-o.-Baum: größere Gruppe als „A“ (4 Spieler), die andere als „B“ (3 oder 4).
 // tabellen: Array<{gruppe, tabelle}> in Gruppenreihenfolge.
@@ -419,7 +422,8 @@ function zeichneSpiel(spiel, nurLesen = false, boards = null) {
   }
   karte.append(stand);
 
-  if (!nurLesen && (beteiligt || adminModus) && amBoard(spiel) && !spiel.gestartet_am) karte.append(spielLaeuftKnopf(spiel));
+  // „Spiel läuft“ steht nicht in der Karte (1.4.1): Spieler haben ihn im Kasten „Du bist dran“,
+  // Admins im Block „An den Boards“. Sonst erscheint er doppelt.
 
   // Der Gegner eines eingetragenen, unbestätigten Ergebnisses bestätigt per Knopf.
   // Ein abweichendes Ergebnis meldet er nur bewusst über den ausklappbaren Bereich.
@@ -1438,9 +1442,23 @@ function zeichneVorrundeVerwaltung(abend, spiele) {
     block.append(leer);
   } else {
     const ausbullen = zeichneAusbullen(abend, vorrunde);
-    block.append(zeichneTurnier(vorrunde, { finale: false }));
-    if (ausbullen) block.append(ausbullen);
-    block.append(zeichneSpielplan(vorrunde, false, boardAnzahl(spiele)));
+    // Vorrunde fertig und Finale bzw. K.-o.-Baum ausgelost: Tabellen und Spiele eingeklappt (1.4.1).
+    // Ausbullen bleibt sichtbar, falls dort noch etwas einzutragen ist.
+    const fertig = vorrunde.every((s) => s.bestaetigt_von) && spiele.some((s) => istFinale(s));
+    if (fertig) {
+      titel.textContent = 'Vorrunde (Gruppenphase, abgeschlossen)';
+      if (ausbullen) block.append(ausbullen);
+      const details = document.createElement('details');
+      details.className = 'vorrunde-eingeklappt';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Tabellen und Ergebnisse der Vorrunde anzeigen';
+      details.append(summary, zeichneTurnier(vorrunde, { finale: false }), zeichneSpielplan(vorrunde, false, boardAnzahl(spiele)));
+      block.append(details);
+    } else {
+      block.append(zeichneTurnier(vorrunde, { finale: false }));
+      if (ausbullen) block.append(ausbullen);
+      block.append(zeichneSpielplan(vorrunde, false, boardAnzahl(spiele)));
+    }
   }
   return block;
 }
@@ -1899,7 +1917,10 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   boardsEingabe.max = '20';
   boardsEingabe.step = '1';
   boardsEingabe.id = 'boards-eingabe';
-  boardsEingabe.value = String(gemeldet > 0 ? gemeldet : 1);
+  // Vorrang: gemerkte Eingabe, nach der Auslosung die tatsächlichen Boards, sonst die gemeldeten.
+  const gemerkt = auslosungsWahl.get(abend.id) ?? {};
+  const ausgelost0 = spiele.length > 0;
+  boardsEingabe.value = String(gemerkt.boards ?? (ausgelost0 && abend.boards ? abend.boards : (gemeldet > 0 ? gemeldet : 1)));
   boardsZeile.append(boardsEingabe);
 
   const gruppenZeile = document.createElement('label');
@@ -1922,7 +1943,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
       fehler = e.message;
     }
     const lageText = { ideal: '✓ passt gut', passt: 'passt', 'zu kurz': 'zu kurz', 'zu lang': 'zu lang' };
-    const merke = gruppenAuswahl.value;
+    const merke = gruppenAuswahl.value || (auslosungsWahl.get(abend.id)?.modus) || (ausgelost0 && abend.turniermodus === 'ko' ? 'ko' : '');
     gruppenAuswahl.replaceChildren(...optionen.map((o) => new Option(
       `${o.label} · ${o.spiele}${o.finaleSpiele ? ` + ${o.finaleSpiele} Finale` : ''} Spiele, ca. ${o.minuten} min · ${lageText[o.lage]}`,
       o.wert,
@@ -1943,7 +1964,9 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
     meldung.textContent = fehler ?? '';
   };
   gruppenZeile.append(gruppenAuswahl);
-  boardsEingabe.addEventListener('input', fuelleGruppen);
+  const merkeWahl = () => auslosungsWahl.set(abend.id, { boards: boardsEingabe.value, modus: gruppenAuswahl.value });
+  boardsEingabe.addEventListener('input', () => { fuelleGruppen(); merkeWahl(); });
+  gruppenAuswahl.addEventListener('change', merkeWahl);
   fuelleGruppen();
 
   bereich.append(titel, meldung);

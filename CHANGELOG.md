@@ -1,6 +1,12 @@
 # Changelog Siedler180
 
-## 1.4.0 · 06.12.2026 (Branch, noch nicht live)
+## 1.4.1 · 07.12.2026
+- Spieler: Der Knopf „Spiel läuft“ erschien doppelt (im Kasten „Du bist dran“ und in der Karte der Paarung). Er steht jetzt nur noch im Kasten; Admins nutzen ihn im Block „An den Boards“.
+- Verwaltung: „Boards am Abend“ und „Turniermodus“ springen nach „Modus speichern“ (oder anderem Neuzeichnen) nicht mehr auf den ersten Eintrag zurück. Die Auswahl bleibt erhalten; nach der Auslosung zeigen die Felder die tatsächlich ausgelosten Boards und den K.-o.-Modus. Vorher konnte so versehentlich ohne K.-o.-Baum ausgelost werden.
+- Verwaltung: Ist die Vorrunde komplett bestätigt und Finale bzw. K.-o.-Baum ausgelost, sind Tabellen und Spiele der Vorrunde eingeklappt („Tabellen und Ergebnisse der Vorrunde anzeigen“). Ausbullen bleibt sichtbar.
+- Turnierbaum (Leinwand und App): Kacheln werden in schmalen Fenstern schmaler statt in die Nachbarspalte zu ragen; lange Namen werden gekürzt, die Legs bleiben sichtbar. Schrift auf der Leinwand richtet sich auch nach der Fensterbreite. Überschrift „Viertelfinale“ steht auf gleicher Höhe wie „Vorrunde“.
+
+## 1.4.0 · 06.12.2026 (live seit 07.12.2026)
 Umsetzung von Konzept-Turnierbaum-Boardstreifen.md (Entscheidungen vom 04.12.2026). Braucht die Migration `20261206_boards_nachruecken_ko.sql`.
 - Boardweises Nachrücken: Sobald an einem Board ein Ergebnis eingetragen ist (Bestätigung nicht nötig), bekommt es die nächste spielbare Partie: die erste in der ausgelosten Reihenfolge, deren Spieler gerade nicht an einem anderen Board stehen. Pausenregel: Wer in den letzten 5 Minuten fertig wurde, kommt nur dran, wenn sonst nichts spielbar ist. Die Auslosung legt nur noch Reihenfolge und Board-Vorschlag fest.
 - Knopf „Spiel läuft“ für die beiden Spieler und die Admins (keine Bestätigung). Ohne Tipp gilt die Zuordnung zum Board als Start (für die Zeitauswertung ungenau).
