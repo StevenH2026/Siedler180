@@ -22,14 +22,37 @@ export function modusFinaleVon(abend) {
 
 export const finaleAbweichend = (abend) => modusFinaleVon(abend) !== modusVon(abend);
 
+// K.-o.-Runde (seit 1.4.2): Viertel-, Halbfinale und Platzierungsspiele. Leer = wie Vorrunde.
+export function modusKoVon(abend) {
+  return SPIELMODI[abend?.spielmodus_ko] ? abend.spielmodus_ko : modusVon(abend);
+}
+
+export const koAbweichend = (abend) => modusKoVon(abend) !== modusVon(abend);
+
+// Modus eines einzelnen Spiels (seit 1.4.2): gespeichert ab dem Start, sonst nach der Regel des Abends.
+// Gleiche Regel wie die Datenbankfunktion public.spielmodus_fuer.
+export function modusFuerSpiel(abend, spiel) {
+  if (SPIELMODI[spiel?.spielmodus]) return spiel.spielmodus;
+  const g = spiel?.group_name ?? '';
+  if (g === 'KO Finale' || g === 'KO Spiel um Platz 3' || g.startsWith('Finale Rang ')) return modusFinaleVon(abend);
+  if (g.startsWith('KO ')) return modusKoVon(abend);
+  return modusVon(abend);
+}
+
 export function modusLabel(abend) {
-  if (!finaleAbweichend(abend)) return `${SPIELMODI[modusVon(abend)].label}, Best of 3 Legs`;
-  return `Vorrunde ${SPIELMODI[modusVon(abend)].label}, Finale ${SPIELMODI[modusFinaleVon(abend)].label}, Best of 3 Legs`;
+  const vor = SPIELMODI[modusVon(abend)].label;
+  if (!finaleAbweichend(abend) && !koAbweichend(abend)) return `${vor}, Best of 3 Legs`;
+  const teile = [`Vorrunde ${vor}`];
+  if (koAbweichend(abend)) teile.push(`K.-o.-Runde ${SPIELMODI[modusKoVon(abend)].label}`);
+  if (finaleAbweichend(abend)) teile.push(`Finale ${SPIELMODI[modusFinaleVon(abend)].label}`);
+  return `${teile.join(', ')}, Best of 3 Legs`;
 }
 
 export function modusKurz(abend) {
-  if (!finaleAbweichend(abend)) return SPIELMODI[modusVon(abend)].kurz;
-  return `${SPIELMODI[modusVon(abend)].kurz} / Finale ${SPIELMODI[modusFinaleVon(abend)].kurz}`;
+  const teile = [SPIELMODI[modusVon(abend)].kurz];
+  if (koAbweichend(abend)) teile.push(`K.-o. ${SPIELMODI[modusKoVon(abend)].kurz}`);
+  if (finaleAbweichend(abend)) teile.push(`Finale ${SPIELMODI[modusFinaleVon(abend)].kurz}`);
+  return teile.join(' / ');
 }
 
 // Eingestellte Dauer des Abends, sonst die Vorgabe des Spielmodus.
@@ -41,4 +64,9 @@ export function minutenProRunde(abend) {
 // Dauer einer Finalrunde: bei eigenem Finalmodus dessen Vorgabe, sonst wie die Vorrunde.
 export function minutenFinale(abend) {
   return finaleAbweichend(abend) ? SPIELMODI[modusFinaleVon(abend)].minutenProRunde : minutenProRunde(abend);
+}
+
+// Dauer einer K.-o.-Runde (seit 1.4.2): bei eigenem K.-o.-Modus dessen Vorgabe, sonst wie die Vorrunde.
+export function minutenKo(abend) {
+  return koAbweichend(abend) ? SPIELMODI[modusKoVon(abend)].minutenProRunde : minutenProRunde(abend);
 }

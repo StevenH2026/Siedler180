@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { starteAvatarSchmuck } from './src/avatar.js?v=1';
-import { SPIELMODI, modusVon, modusKurz, finaleAbweichend } from './src/spielmodus.js?v=3';
+import { SPIELMODI, modusVon, modusKurz, finaleAbweichend, koAbweichend, modusFuerSpiel } from './src/spielmodus.js?v=4';
 import { gruppenTabellen, abendPlaetze, rundenStand, finaleUebersicht, ergebnisListe, offeneGleichstaende, bullFuer, istFinale } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange, belegteSpieler } from './src/boards.js?v=1';
 import { istKo, koBaum, koKurz, koSeite, koSpalten, koDoppelOut, quelleText } from './src/ko.js?v=1';
@@ -271,11 +271,11 @@ function grundText(grund) {
   return `wartet auf ${grund.spieler.join(' und ')}`;
 }
 
-// Modus einer Partie im K.-o.-Modus: Finale und Spiel um Platz 3 im Finalmodus.
+// Modus einer Partie (seit 1.4.2 je Spiel gespeichert, sonst nach der Regel des Abends).
+// Angezeigt nur, wenn der Abend mehr als einen Modus hat.
 function modusVonSpiel(s) {
-  if (!finaleAbweichend(abendDaten)) return '';
-  const finalmodus = istKo(s.group_name) ? koDoppelOut(s.group_name) : s.group_name.startsWith('Finale Rang');
-  return SPIELMODI[finalmodus ? (abendDaten.spielmodus_finale ?? modusVon(abendDaten)) : modusVon(abendDaten)]?.kurz ?? '';
+  if (!finaleAbweichend(abendDaten) && !koAbweichend(abendDaten)) return '';
+  return SPIELMODI[modusFuerSpiel(abendDaten, s)]?.kurz ?? '';
 }
 
 // Board-Streifen (seit 1.4.0): fest oben auf jeder Folie außer den Ranglisten.
@@ -639,12 +639,13 @@ async function laden() {
     legs_a: m.legs_a,
     legs_b: m.legs_b,
     bestaetigt_von: m.bestaetigt ? 'x' : null,
+    spielmodus: m.spielmodus ?? null,
   }));
   bull = (data.ausbullen ?? []).map((b) => ({ group_name: b.group_name, spieler: b.spieler, rang: b.rang }));
   gruppen = gruppenTabellen(spiele, bull);
   $('kopf').textContent = `${abendDaten.ort ?? 'Siedlerkeller'} · ${zeitText(abendDaten.beginn_at)}`
-    + ` · ${finaleAbweichend(abendDaten)
-      ? `${abendDaten.turniermodus === 'ko' ? 'Vorrunde, Viertel-, Halbfinale ' : 'Vorrunde '}${modusKurz(abendDaten).replace(' / ', ' · ')}`
+    + ` · ${finaleAbweichend(abendDaten) || koAbweichend(abendDaten)
+      ? `${abendDaten.turniermodus === 'ko' && !koAbweichend(abendDaten) ? 'Vorrunde, Viertel-, Halbfinale ' : 'Vorrunde '}${modusKurz(abendDaten).replaceAll(' / ', ' · ')}`
       : SPIELMODI[modusVon(abendDaten)].label}`
     + `${abendDaten.vorzeitig_beendet ? ' · vorzeitig beendet' : ''}`;
   $('hinweis').textContent = spiele.length === 0 ? 'Für diesen Abend sind noch keine Spiele ausgelost.' : '';

@@ -1,5 +1,18 @@
 # Changelog Siedler180
 
+## 1.4.2 · 09.12.2026
+Verbesserungen nach dem Spielabend 08.12.2026. Braucht die Migrationen `20261209_modus_je_spiel.sql` und `20261209b_mitbringen_nach_anmeldeschluss.sql` (beide am 09.12. eingespielt, Rückwege in `supabase/rueckweg/`).
+- Live-Anzeige zuverlässiger: Die App lädt neu, wenn das Handy aufwacht oder das Netz zurück ist, baut eine abgebrochene Live-Verbindung neu auf und schaut im Spielplan alle 60 Sekunden nach (neu gezeichnet wird nur bei einer Änderung). Die Ranglisten-Seite lädt beim Wiedersichtbarwerden und alle 5 Minuten neu, die Auswahl des Abends bleibt.
+- Startknopf heißt „Spiel an Board X starten“ (mit der aktuellen Board-Nummer, auch nach „Vorziehen“). Hinweis: „Am Board angekommen? Erst hier tippen, dann die Zähl-App starten.“
+- Spielplan: eigener Name fett und unterstrichen, eigene Spiele hellgrün hinterlegt, eigene Zeile in der Gruppentabelle hervorgehoben.
+- Ergebnis eintragen: erst „Wer hat gewonnen?“, dann 2:0 oder 2:1, dann ein Satz zum Prüfen („… gewinnt 2:0 gegen …“) und „Eintragen“. Gilt auch in der Ergebnisliste der Verwaltung. Bestätigen heißt „Stimmt – bestätigen“. Anlass: vertauschtes Ergebnis am 08.12. (Reihenfolge der Spieler).
+- Verwaltung mit vier Reitern: Vorbereitung (Teilnehmer, Spieler hinzufügen und entfernen vor der Auslosung, Modus, Boards, Turniermodus, Anmeldeschluss, Leinwand, Auslosen), Spielbetrieb (An den Boards, Warteschlange, Spielbeginn, Ergebnisse, Spielmodus ändern), Turnier (Tabellen, Ausbullen, Finale bzw. K.-o.-Baum, Abschluss), Notfall (zurücksetzen, absagen, löschen). Die frühere Seite „Ergebnisse“ ist der Reiter „Spielbetrieb“, alte Links leiten weiter.
+- Spieleransicht ohne Admin-Knöpfe: Auch der Admin sieht im eigenen Spielplan nur die Spieler-Knöpfe.
+- Spielmodus je Spiel: wird beim Start (spätestens beim Ergebnis) im Spiel gespeichert. Eigener Modus für die K.-o.-Runde (Viertel-, Halbfinale, Plätze 5–8) neben Vorrunde und Finale/Platz 3. Änderungen während des Abends gelten nur für noch nicht gestartete Spiele. Anzeige im Kasten „Du bist dran“, in den Spielkarten und auf der Leinwand.
+- Ein Admin, der selbst mitspielt, bestätigt seine eigenen Ergebnisse nicht mehr automatisch; das macht der Gegner.
+- Mitbringen (Board usw.) lässt sich auch nach dem Anmeldeschluss angeben oder ändern, bis das erste Ergebnis vorliegt. Zu- und Absagen bleiben an den Anmeldeschluss gebunden. Fehlermeldungen dazu auf Deutsch.
+- Spieler-Anleitung: Abschnitt „Wenn du dran bist“, neue Ergebniseingabe.
+
 ## 1.4.1 · 07.12.2026
 - Spieler: Der Knopf „Spiel läuft“ erschien doppelt (im Kasten „Du bist dran“ und in der Karte der Paarung). Er steht jetzt nur noch im Kasten; Admins nutzen ihn im Block „An den Boards“.
 - Verwaltung: „Boards am Abend“ und „Turniermodus“ springen nach „Modus speichern“ (oder anderem Neuzeichnen) nicht mehr auf den ersten Eintrag zurück. Die Auswahl bleibt erhalten; nach der Auslosung zeigen die Felder die tatsächlich ausgelosten Boards und den K.-o.-Modus. Vorher konnte so versehentlich ohne K.-o.-Baum ausgelost werden.

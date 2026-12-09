@@ -60,12 +60,19 @@ Bei dem Termin findest du **Dein Spielplan**:
 
 Hast du in einer Runde kein Spiel, pausierst du. Am Beamer siehst du, welche Runde gerade läuft und wer als Nächstes dran ist.
 
+**Wenn du dran bist:** Sobald ein Board für dein Spiel frei ist, erscheint oben in deinem Spielplan der Kasten **„Du bist dran: Board X gegen …“**. Dort steht auch, in welchem Modus gespielt wird.
+
+1. Geh zum Board und tippe **„Spiel an Board X starten“**. Erst dann einwerfen (9 Darts pro Spieler) und ausbullen. So wissen wir, wie lange ein Spiel das Board belegt.
+2. Danach die Zähl-App starten und spielen.
+3. Hat dein Gegner schon getippt, steht dort **„Du spielst: Board X“**. Dann musst du nichts tun.
+4. Siehst du den Kasten nicht, obwohl am Beamer dein Spiel angezeigt wird: Seite einmal neu laden.
+
 ## 5. Ergebnisse eintragen und bestätigen
-1. **Direkt nach dem Spiel** trägt **einer von euch beiden** das Ergebnis ein: im Spielplan bei eurem Spiel auf 2:0, 2:1, 1:2 oder 0:2 tippen.
+1. **Direkt nach dem Spiel** trägt **einer von euch beiden** das Ergebnis ein: im Spielplan bei eurem Spiel erst den **Sieger** antippen, dann **2:0** oder **2:1**. Die App zeigt den Satz „… gewinnt 2:0 gegen …“, mit **Eintragen** speichern.
    Bitte sofort eintragen, nicht am Ende des Abends: Die App merkt sich die Uhrzeit, und daraus planen wir, wie viele Spiele an einen Abend passen.
 2. Das Ergebnis muss **bestätigt** werden, und zwar auf eine von zwei Arten:
-   - **Dein Gegner bestätigt** es gleich in seiner App mit einem Knopf, oder
-   - **Steffen (Admin) bestätigt** es. Trägt der Admin ein Ergebnis selbst ein, gilt es sofort als bestätigt.
+   - **Dein Gegner bestätigt** es gleich in seiner App mit **„Stimmt – bestätigen“**, oder
+   - **Steffen (Admin) bestätigt** es. Trägt der Admin das Ergebnis eines fremden Spiels ein, gilt es sofort als bestätigt. Bei seinen eigenen Spielen bestätigt der Gegner wie bei allen anderen.
 3. Stimmt das Ergebnis nicht, meldet der Gegner über **Anderes Ergebnis melden** sein Ergebnis. Dann klärt ihr es am Abend, im Zweifel mit Steffen.
 4. Bestätigte Ergebnisse kann nur noch der Admin ändern.
 

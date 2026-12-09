@@ -411,7 +411,7 @@ export const ZIELZEIT = { min: 60, max: 90, toleranz: 15 };
  * @returns {Array<{wert, gruppen, rueckrunde, groessen, spiele, finaleSpiele, minuten, lage, passt, label}>}
  *   lage: 'ideal' (im Zielfenster), 'passt' (in der Toleranz), 'zu kurz', 'zu lang'
  */
-export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlotFinale = minutesPerSlot, ziel = ZIELZEIT }) {
+export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlotFinale = minutesPerSlot, minutesPerSlotKo = minutesPerSlot, ziel = ZIELZEIT }) {
   if (!Number.isInteger(players) || players < MIN_PLAYERS) return [];
   const ids = Array.from({ length: players }, (_, i) => i + 1);
   const modi = [];
@@ -454,11 +454,12 @@ export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlo
     }
   }
   // K.-o.-Baum (Entscheidung 04.12.2026): nur bei 7 oder 8 Spielern, zwei Gruppen, danach Viertelfinale.
-  // Viertel- und Halbfinale sowie die Plätze 5–8 im Vorrundenmodus, Finale und Spiel um Platz 3 im Finalmodus.
+  // Viertel- und Halbfinale sowie die Plätze 5–8 im K.-o.-Modus (seit 1.4.2, sonst Vorrundenmodus),
+  // Finale und Spiel um Platz 3 im Finalmodus.
   if (KO_SPIELER.includes(players)) {
     const plan = planEvening({ players: ids, boards, gruppen: 2, rueckrunde: false, minutesPerSlot, rng: seeded(1) });
     const groessen = plan.groups.map((x) => x.players.length);
-    const ko = koDauer({ players, boards, minutesPerSlot, minutesPerSlotFinale });
+    const ko = koDauer({ players, boards, minutesPerSlot: minutesPerSlotKo, minutesPerSlotFinale });
     const minuten = plan.slots.length * minutesPerSlot + ko.minuten;
     let lage = 'passt';
     if (minuten < ziel.min - ziel.toleranz) lage = 'zu kurz';

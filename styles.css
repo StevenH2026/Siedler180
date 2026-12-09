@@ -109,7 +109,7 @@ h3 { font-size: 16px; margin: 0; }
   flex-direction: column;
   gap: 6px;
 }
-.paarung { font-size: 15px; font-weight: 700; margin: 0; }
+.paarung { font-size: 15px; font-weight: 600; margin: 0; }
 .ergebnis-knoepfe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .ergebnis-knoepfe button {
   font-size: 14px;
@@ -369,3 +369,87 @@ button.spiel-laeuft { background: #1f6b4a; color: #fff; }
 /* 1.4.1: Turnierbaum oben bündig mit „Vorrunde“ (Leinwand). */
 .leinwand .ko-leinwand .ko-baum { margin-top: 0; }
 .leinwand .ko-leinwand .ko-spalte > h4:first-child { margin-top: 0; }
+
+/* Eigener Name und eigene Spiele hervorheben (seit 1.4.2) */
+.ich {
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.spiel.meins,
+.erg-zeile.meins {
+  background: #e8f2ea;
+  border-radius: 8px;
+  padding: 10px 8px;
+  margin: 0 -8px;
+}
+tr.ich-zeile td { background: #e8f2ea; font-weight: 800; }
+
+/* Ergebnis eintragen: erst Sieger, dann 2:0/2:1, dann Satz prüfen (seit 1.4.2) */
+.sieger-eingabe { display: flex; flex-direction: column; gap: 6px; }
+.sieger-eingabe .frage { margin: 4px 0 0; }
+.sieger-wahl, .legs-wahl, .ergebnis-aktionen { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sieger-wahl button, .legs-wahl button {
+  font-size: 15px;
+  padding: 12px 6px;
+  background: #F5F1E8;
+  border: 1.5px solid #C9D1CC;
+  color: var(--text);
+  margin: 0;
+}
+.sieger-wahl button.aktiv, .legs-wahl button.aktiv {
+  background: var(--gruen);
+  border-color: var(--gruen);
+  color: var(--creme);
+}
+.ergebnis-satz {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  background: #fff4c7;
+  border-left: 4px solid #e0b100;
+  border-radius: 6px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ergebnis-aktionen button { margin: 0; }
+.ergebnis-aktionen button.eintragen { background: var(--gruen); color: var(--creme); }
+.sieger-eingabe.kompakt { width: 100%; }
+.sieger-eingabe.kompakt .sieger-wahl button,
+.sieger-eingabe.kompakt .legs-wahl button { padding: .45em .6em; font-size: 14px; }
+.erg-knoepfe .sieger-eingabe button { flex: none; width: 100%; }
+.erg-aendern { width: 100%; }
+
+/* Verwaltung mit Reitern (seit 1.4.2) */
+.reiter-leiste {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 6px 0;
+  background: var(--creme);
+  border-bottom: 2px solid var(--gruen);
+  margin-bottom: 8px;
+}
+.reiter-leiste button {
+  margin: 0;
+  padding: 10px 2px;
+  font-size: 13px;
+  border-radius: 8px 8px 0 0;
+  background: #e4e0d6;
+  color: var(--text);
+  line-height: 1.2;
+}
+.reiter-leiste button.aktiv { background: var(--gruen); color: var(--creme); }
+.reiter-inhalt > .verwaltung-block:first-child { margin-top: 4px; }
+button.klein { width: auto; padding: 5px 8px; font-size: 12px; margin: 0; white-space: nowrap; }
+.spieler-hinzufuegen { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 8px; }
+.spieler-hinzufuegen select { min-width: 0; }
+.spieler-hinzufuegen button { width: auto; margin: 0; padding: 10px 14px; }
+.spielplan-eingeklappt { margin-top: 10px; }
+.spielplan-eingeklappt > summary { font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 0; }
+.leinwand-warnung { color: #8A2A12; font-weight: 600; margin-top: 8px; }
+.dran-modus { margin: 2px 0 6px; font-weight: 700; color: var(--gruen); }
+.modus-betrieb > summary { font-weight: 700; cursor: pointer; }

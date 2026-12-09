@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { abendPlaetze } from './src/abend.js?v=10';
-import { APP_VERSION } from './src/version.js?v=26';
+import { APP_VERSION } from './src/version.js?v=27';
 import { starteAvatarSchmuck } from './src/avatar.js?v=1';
 
 // Gleiche Sitzung wie in der App: das Fenster teilt den Speicher mit dem Hauptfenster.
@@ -12,6 +12,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 
 const $ = (id) => document.getElementById(id);
 let bullAlle = [];
+let bilder = new Map();
+let schmuckGestartet = false;
 
 // Schließt das Fenster, wenn die App es geöffnet hat. Sonst zurück zur App in diesem Fenster.
 $('zurueck').addEventListener('click', () => {
@@ -81,8 +83,12 @@ async function laden() {
   const mitAlias = new Set(profilResult.data.filter((p) => p.anzeigename && p.rangliste_optin).map((p) => p.id));
   const namen = new Map(profilResult.data.map((p) => [p.id, mitAlias.has(p.id) ? p.anzeigename : 'ohne Freigabe']));
   // Profilbilder nur für Spieler mit Zustimmung (seit 1.3.0).
-  const bilder = new Map(profilResult.data.filter((p) => mitAlias.has(p.id) && p.avatar).map((p) => [p.anzeigename, p.avatar]));
-  starteAvatarSchmuck($('app'), (name) => bilder.get(name) ?? null);
+  bilder = new Map(profilResult.data.filter((p) => mitAlias.has(p.id) && p.avatar).map((p) => [p.anzeigename, p.avatar]));
+  // Nur einmal starten, auch wenn die Seite neu lädt (seit 1.4.2).
+  if (!schmuckGestartet) {
+    starteAvatarSchmuck($('app'), (name) => bilder.get(name) ?? null);
+    schmuckGestartet = true;
+  }
 
   $('status').textContent = '';
   zeichneAbendRangliste(evenings, matches, namen);
@@ -145,13 +151,14 @@ function zeichneAbendRangliste(evenings, matches, namen) {
   $('abend-bereich').hidden = false;
 
   const wahl = $('abend-wahl');
+  const vorher = wahl.value; // beim Neuladen (seit 1.4.2) die Auswahl behalten
   wahl.replaceChildren(...mitSpielen.map((e) => {
     const option = document.createElement('option');
     option.value = e.id;
     option.textContent = `${zeitText(e.beginn_at)} · ${e.ort ?? 'Siedlerkeller'}`;
     return option;
   }));
-  wahl.value = mitSpielen[0].id;
+  wahl.value = mitSpielen.some((e) => e.id === vorher) ? vorher : mitSpielen[0].id;
   wahl.onchange = () => zeigeAbend(wahl.value, matches, namen);
   zeigeAbend(wahl.value, matches, namen);
 }
@@ -182,6 +189,19 @@ function zeigeAbend(abendId, matches, namen) {
   $('abend-liste').replaceChildren(tabelle(['Platz', 'Spieler', 'Legs gew.', 'Legs verl.', 'Spiele'], zeilen));
 }
 
-laden().catch((e) => {
-  $('status').textContent = `Fehler: ${e.message}`;
+function ladenSicher() {
+  laden().catch((e) => {
+    $('status').textContent = `Fehler: ${e.message}`;
+  });
+}
+
+ladenSicher();
+
+// Seit 1.4.2: Die Seite bleibt oft lange offen (Leinwand, zweites Fenster). Darum beim
+// Wiederkehren neu laden und zusätzlich alle 5 Minuten, solange sie sichtbar ist.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') ladenSicher();
 });
+setInterval(() => {
+  if (document.visibilityState === 'visible') ladenSicher();
+}, 5 * 60 * 1000);

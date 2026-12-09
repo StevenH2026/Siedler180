@@ -1,15 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=15';
+import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=16';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange } from './src/boards.js?v=1';
 import { istKo, koBaum, koKurz, koSeite, koSpalten, quelleText, KO_SPIELER } from './src/ko.js?v=1';
-import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFinale, finaleAbweichend } from './src/spielmodus.js?v=3';
+import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFinale, finaleAbweichend, modusKoVon, koAbweichend, modusFuerSpiel, minutenKo } from './src/spielmodus.js?v=4';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=26';
+import { APP_VERSION } from './src/version.js?v=27';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -159,7 +159,7 @@ function zeigeAlias(alias, optin = meinOptin) {
 async function ladeAbende() {
   const { data: abende, error } = await supabase
     .from('evenings')
-    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am, turniermodus')
+    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, spielmodus_ko, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am, turniermodus')
     .in('status', adminModus ? ['offen', 'geplant', 'gewertet', 'abgesagt'] : ['offen', 'geplant', 'gewertet'])
     .order('beginn_at');
   if (error) throw error;
@@ -171,7 +171,7 @@ async function ladeAbende() {
 
   const { data: spiele, error: fehlerSpiele } = await supabase
     .from('matches')
-    .select('id, evening_id, group_name, runde, slot, board, board_plan, reihe, zugeordnet_am, gestartet_am, eingetragen_am, ko_quelle_a, ko_quelle_b, spieler_a, spieler_b, legs_a, legs_b, eingetragen_von, bestaetigt_von, a:profiles!matches_spieler_a_fkey(anzeigename), b:profiles!matches_spieler_b_fkey(anzeigename)');
+    .select('id, evening_id, group_name, runde, slot, board, board_plan, reihe, zugeordnet_am, gestartet_am, eingetragen_am, ko_quelle_a, ko_quelle_b, spieler_a, spieler_b, legs_a, legs_b, eingetragen_von, bestaetigt_von, spielmodus, a:profiles!matches_spieler_a_fkey(anzeigename), b:profiles!matches_spieler_b_fkey(anzeigename)');
   if (fehlerSpiele) throw fehlerSpiele;
 
   const { data: bull, error: fehlerBull } = await supabase
@@ -186,6 +186,7 @@ async function ladeAbende() {
 let aktuellerBull = [];
 // Turniermodus des gerade angezeigten Abends: 'ko' (K.-o.-Baum, seit 1.4.0) oder null (Finalgruppen).
 let aktuellerTurniermodus = null;
+let aktuellerAbend = null; // für die Anzeige des Modus je Spiel (seit 1.4.2)
 // Eingaben „Boards am Abend“ und „Turniermodus“ je Abend merken (1.4.1). Sonst setzt jedes Neuzeichnen
 // (z. B. „Modus speichern“) sie zurück und es wird versehentlich im falschen Modus ausgelost.
 const auslosungsWahl = new Map();
@@ -227,6 +228,20 @@ const gruppenphase = (spiele) => spiele.filter((s) => !istFinale(s));
 const nameA = (s) => (s.spieler_a ? (s.a?.anzeigename ?? 'Unbekannt') : quelleText(s.ko_quelle_a));
 const nameB = (s) => (s.spieler_b ? (s.b?.anzeigename ?? 'Unbekannt') : quelleText(s.ko_quelle_b));
 const paarungText = (s) => `${nameA(s)} – ${nameB(s)}`;
+// Seit 1.4.2: Paarung als zwei Namens-Elemente, der eigene Name mit Klasse „ich“ (fett, unterstrichen).
+// Jeder Name steht allein in seinem <span>, so greifen die Profilbilder weiterhin.
+const istMeins = (s) => Boolean(userId) && (s.spieler_a === userId || s.spieler_b === userId);
+function nameSpan(name, ich) {
+  const el = document.createElement('span');
+  el.textContent = name;
+  if (ich) el.className = 'ich';
+  return el;
+}
+function paarungKnoten(s) {
+  const f = document.createDocumentFragment();
+  f.append(nameSpan(nameA(s), Boolean(userId) && s.spieler_a === userId), ' – ', nameSpan(nameB(s), Boolean(userId) && s.spieler_b === userId));
+  return f;
+}
 const reihenfolgeVon = (s) => s.reihe ?? (s.slot * 100 + (s.board_plan ?? s.board ?? 0));
 const spielTitel = (s) => (istKo(s.group_name) ? koKurz(s.group_name) : s.group_name);
 const amBoard = (s) => s.legs_a === null && Boolean(s.zugeordnet_am) && s.board !== null;
@@ -239,7 +254,96 @@ function boardText(s) {
   return 'wartet';
 }
 
-const ERGEBNISSE = [[2, 0], [2, 1], [1, 2], [0, 2]];
+// Ergebnis eintragen (seit 1.4.2): erst „Wer hat gewonnen?“, dann 2:0 oder 2:1, dann ein Satz zum Prüfen.
+// Vorher gab es vier Knöpfe 2:0/2:1/1:2/0:2, bei denen man wissen musste, wer „vorn“ steht.
+// Die halb fertige Auswahl liegt hier, damit sie ein Neuzeichnen (Live-Aktualisierung) übersteht.
+const ergebnisAuswahl = new Map(); // spielId -> { sieger: 'a' | 'b', verliererLegs: 0 | 1 | null }
+const abschnittOffen = new Map(); // auf-/zugeklappte Abschnitte der Ergebnisliste, übersteht das Neuzeichnen
+
+function ergebnisSatz(s, la = s.legs_a, lb = s.legs_b) {
+  if (la === null || lb === null) return '';
+  return la > lb
+    ? `${nameA(s)} gewinnt ${la}:${lb} gegen ${nameB(s)}`
+    : `${nameB(s)} gewinnt ${lb}:${la} gegen ${nameA(s)}`;
+}
+
+function siegerEingabe(spiel, speichern, { kompakt = false } = {}) {
+  const bereich = document.createElement('div');
+  bereich.className = kompakt ? 'sieger-eingabe kompakt' : 'sieger-eingabe';
+  const wahl = ergebnisAuswahl.get(spiel.id) ?? { sieger: null, verliererLegs: null };
+  const setze = (w) => {
+    if (w) ergebnisAuswahl.set(spiel.id, w);
+    else ergebnisAuswahl.delete(spiel.id);
+    bereich.replaceWith(siegerEingabe(spiel, speichern, { kompakt }));
+  };
+  const knopf = (text, aktiv, klick) => {
+    const k = document.createElement('button');
+    k.type = 'button';
+    k.textContent = text;
+    if (aktiv) k.classList.add('aktiv');
+    k.addEventListener('click', klick);
+    return k;
+  };
+
+  const frage = document.createElement('p');
+  frage.className = 'hinweis frage';
+  frage.textContent = 'Wer hat gewonnen?';
+  const siegerReihe = document.createElement('div');
+  siegerReihe.className = 'sieger-wahl';
+  for (const seite of ['a', 'b']) {
+    siegerReihe.append(knopf(seite === 'a' ? nameA(spiel) : nameB(spiel), wahl.sieger === seite, () => setze({
+      sieger: seite, verliererLegs: wahl.sieger === seite ? wahl.verliererLegs : null,
+    })));
+  }
+  bereich.append(frage, siegerReihe);
+
+  if (wahl.sieger) {
+    const siegerName = wahl.sieger === 'a' ? nameA(spiel) : nameB(spiel);
+    const frage2 = document.createElement('p');
+    frage2.className = 'hinweis frage';
+    frage2.textContent = `Wie ging es aus? (aus Sicht von ${siegerName})`;
+    const legsReihe = document.createElement('div');
+    legsReihe.className = 'legs-wahl';
+    for (const v of [0, 1]) {
+      legsReihe.append(knopf(`2:${v}`, wahl.verliererLegs === v, () => setze({ ...wahl, verliererLegs: v })));
+    }
+    bereich.append(frage2, legsReihe);
+  }
+
+  if (wahl.sieger && wahl.verliererLegs !== null) {
+    const la = wahl.sieger === 'a' ? 2 : wahl.verliererLegs;
+    const lb = wahl.sieger === 'a' ? wahl.verliererLegs : 2;
+    const satz = document.createElement('p');
+    satz.className = 'ergebnis-satz';
+    satz.textContent = `${ergebnisSatz(spiel, la, lb)}. Stimmt das?`;
+    const aktionen = document.createElement('div');
+    aktionen.className = 'ergebnis-aktionen';
+    const eintragen = knopf('Eintragen', false, () => {
+      ergebnisAuswahl.delete(spiel.id);
+      eintragen.disabled = true;
+      speichern(la, lb);
+    });
+    eintragen.classList.add('eintragen');
+    const abbrechen = knopf('Abbrechen', false, () => setze(null));
+    abbrechen.classList.add('sekundaer');
+    aktionen.append(eintragen, abbrechen);
+    bereich.append(satz, aktionen);
+  }
+  return bereich;
+}
+
+// Reiter „Turnier“ (seit 1.4.2): Einzelspiele mit Eingabe und „Ergebnis zurücksetzen“ eingeklappt,
+// eingetragen wird im Reiter „Spielbetrieb“. Der Auf-/Zu-Zustand übersteht das Neuzeichnen.
+function eingeklappterSpielplan(spiele, boards, schluessel) {
+  const d = document.createElement('details');
+  d.className = 'spielplan-eingeklappt';
+  d.open = abschnittOffen.get(schluessel) ?? false;
+  d.addEventListener('toggle', () => abschnittOffen.set(schluessel, d.open));
+  const sum = document.createElement('summary');
+  sum.textContent = `Einzelne Spiele (${spiele.length}) · Ergebnis zurücksetzen`;
+  d.append(sum, zeichneSpielplan(spiele, false, boards));
+  return d;
+}
 
 function zeichneSpielplan(spiele, nurLesen = false, boards = null) {
   const bereich = document.createElement('div');
@@ -283,13 +387,13 @@ function zeichneBoardUebersicht(spiele) {
     const kopf = document.createElement('p');
     kopf.className = 'hinweis';
     kopf.textContent = z.zustand === 'laeuft' ? `Board ${z.board} · läuft seit ${uhrzeit(z.seit)}`
-      : z.zustand === 'dran' ? `Board ${z.board} · dran seit ${uhrzeit(z.seit)}, „Spiel läuft“ noch nicht getippt`
+      : z.zustand === 'dran' ? `Board ${z.board} · dran seit ${uhrzeit(z.seit)}, Start noch nicht getippt`
         : `Board ${z.board} · frei`;
     zeile.append(kopf);
     if (z.spiel) {
       const p = document.createElement('p');
       p.className = 'paarung';
-      p.textContent = paarungText(z.spiel);
+      p.append(paarungKnoten(z.spiel));
       zeile.append(p);
       if (z.zustand === 'dran') zeile.append(spielLaeuftKnopf(z.spiel), boardAktionen(z.spiel, boards));
     }
@@ -313,7 +417,7 @@ function zeichneBoardUebersicht(spiele) {
       z.className = 'warte-zeile';
       const info = document.createElement('p');
       info.className = 'paarung';
-      info.textContent = paarungText(w);
+      info.append(paarungKnoten(w));
       const art = document.createElement('p');
       art.className = 'hinweis';
       art.textContent = spielTitel(w);
@@ -325,13 +429,14 @@ function zeichneBoardUebersicht(spiele) {
   return block;
 }
 
-// Knopf „Spiel läuft“ (seit 1.4.0): einer der beiden Spieler oder ein Admin, keine Bestätigung.
+// Startknopf (seit 1.4.0, Text seit 1.4.2 „Spiel an Board X starten“): einer der beiden Spieler
+// oder ein Admin, keine Bestätigung. Die Board-Nummer kommt bei jedem Neuzeichnen frisch aus dem Spiel.
 function spielLaeuftKnopf(spiel) {
   const knopf = document.createElement('button');
   knopf.type = 'button';
   knopf.className = 'spiel-laeuft';
-  knopf.textContent = 'Spiel läuft';
-  knopf.title = 'Erst „Spiel läuft“ tippen, dann die Zähl-App starten.';
+  knopf.textContent = `Spiel an Board ${spiel.board} starten`;
+  knopf.title = 'Am Board angekommen? Erst hier tippen, dann die Zähl-App starten.';
   knopf.addEventListener('click', async () => {
     knopf.disabled = true;
     const { error } = await supabase.rpc('spiel_laeuft', { p_match: spiel.id });
@@ -385,27 +490,34 @@ function boardAktionen(spiel, boards) {
   return zeile;
 }
 
+// Seit 1.4.2: In der Spieleransicht sieht auch der Admin nur Spieler-Knöpfe. Admin-Aktionen gibt es in der Verwaltung.
+let spielerAnsicht = false;
+
 function zeichneSpiel(spiel, nurLesen = false, boards = null) {
+  const alsAdmin = adminModus && !spielerAnsicht;
   const beteiligt = userId === spiel.spieler_a || userId === spiel.spieler_b;
   const steht = Boolean(spiel.spieler_a && spiel.spieler_b);
-  const darfEintragen = !nurLesen && steht && (beteiligt || adminModus);
+  const darfEintragen = !nurLesen && steht && (beteiligt || alsAdmin);
   const bestaetigt = Boolean(spiel.bestaetigt_von);
 
   const karte = document.createElement('div');
   karte.className = 'spiel';
   if (amBoard(spiel)) karte.classList.add('am-board');
+  if (beteiligt) karte.classList.add('meins');
 
   const kopf = document.createElement('p');
   kopf.className = 'hinweis';
   const ort = boardText(spiel);
+  const mehrereModi = aktuellerAbend && (finaleAbweichend(aktuellerAbend) || koAbweichend(aktuellerAbend));
+  const modusText = mehrereModi ? ` · ${SPIELMODI[modusFuerSpiel(aktuellerAbend, spiel)].kurz}` : '';
   kopf.textContent = istKo(spiel.group_name)
-    ? `${koKurz(spiel.group_name)}${ort ? ` · ${ort}` : ''}`
-    : `Runde ${spiel.runde} · ${spiel.group_name}${ort ? ` · ${ort}` : ''}`;
+    ? `${koKurz(spiel.group_name)}${ort ? ` · ${ort}` : ''}${modusText}`
+    : `Runde ${spiel.runde} · ${spiel.group_name}${ort ? ` · ${ort}` : ''}${modusText}`;
   karte.append(kopf);
 
   const paarung = document.createElement('p');
   paarung.className = 'paarung';
-  paarung.textContent = paarungText(spiel);
+  paarung.append(paarungKnoten(spiel));
   karte.append(paarung);
 
   const stand = document.createElement('p');
@@ -415,61 +527,56 @@ function zeichneSpiel(spiel, nurLesen = false, boards = null) {
   } else if (spiel.legs_a === null) {
     stand.textContent = 'Noch kein Ergebnis';
   } else if (bestaetigt) {
-    stand.textContent = `Bestätigt: ${spiel.legs_a}:${spiel.legs_b}`;
+    stand.textContent = `Bestätigt: ${ergebnisSatz(spiel)}`;
   } else {
     const wer = spiel.eingetragen_von === userId ? 'Von dir eingetragen' : 'Eingetragen';
-    stand.textContent = `${wer}: ${spiel.legs_a}:${spiel.legs_b} · wartet auf Bestätigung`;
+    stand.textContent = `${wer}: ${ergebnisSatz(spiel)} · wartet auf Bestätigung`;
   }
   karte.append(stand);
 
-  // „Spiel läuft“ steht nicht in der Karte (1.4.1): Spieler haben ihn im Kasten „Du bist dran“,
+  // Der Startknopf steht nicht in der Karte (1.4.1): Spieler haben ihn im Kasten „Du bist dran“,
   // Admins im Block „An den Boards“. Sonst erscheint er doppelt.
 
   // Der Gegner eines eingetragenen, unbestätigten Ergebnisses bestätigt per Knopf.
   // Ein abweichendes Ergebnis meldet er nur bewusst über den ausklappbaren Bereich.
   const wartetAufMich = darfEintragen && spiel.legs_a !== null && !bestaetigt && spiel.eingetragen_von !== userId;
 
-  const reihe = document.createElement('div');
-  reihe.className = 'ergebnis-knoepfe';
-  for (const [la, lb] of ERGEBNISSE) {
-    const knopf = document.createElement('button');
-    knopf.type = 'button';
-    knopf.textContent = `${la}:${lb}`;
-    if (spiel.legs_a === la && spiel.legs_b === lb) knopf.classList.add('aktiv');
-    knopf.addEventListener('click', () => {
-      // Ein bestätigtes Ergebnis zu ändern ist nur dem Admin erlaubt und braucht eine Rückfrage.
-      if (bestaetigt && (spiel.legs_a !== la || spiel.legs_b !== lb)) {
-        const ok = confirm(
-          `Das bestätigte Ergebnis ${spiel.legs_a}:${spiel.legs_b} wirklich auf ${la}:${lb} ändern?`,
-        );
-        if (!ok) return;
-      }
-      ergebnisSetzen(spiel.id, la, lb);
-    });
-    reihe.append(knopf);
-  }
+  const reihe = siegerEingabe(spiel, (la, lb) => {
+    // Ein bestätigtes Ergebnis zu ändern ist nur dem Admin erlaubt und braucht eine Rückfrage.
+    if (bestaetigt && (spiel.legs_a !== la || spiel.legs_b !== lb)
+      && !confirm(`Das bestätigte Ergebnis „${ergebnisSatz(spiel)}“ wirklich ändern in „${ergebnisSatz(spiel, la, lb)}“?`)) {
+      route().catch(() => {});
+      return;
+    }
+    ergebnisSetzen(spiel.id, la, lb);
+  });
+  // Aufgeklappt lassen, solange dort eine Auswahl läuft (übersteht das Neuzeichnen).
+  const ausklappen = (titel) => {
+    const d = document.createElement('details');
+    d.className = 'hinweis';
+    d.dataset.spielId = spiel.id;
+    d.open = ergebnisAuswahl.has(spiel.id);
+    const summe = document.createElement('summary');
+    summe.textContent = titel;
+    d.append(summe, reihe);
+    return d;
+  };
 
   if (wartetAufMich) {
     const bestaetigen = document.createElement('button');
     bestaetigen.type = 'button';
-    bestaetigen.textContent = `${spiel.legs_a}:${spiel.legs_b} bestätigen`;
+    bestaetigen.textContent = 'Stimmt – bestätigen';
     bestaetigen.addEventListener('click', () => ergebnisBestaetigen(spiel.id));
-    karte.append(bestaetigen);
-
-    const abweichend = document.createElement('details');
-    abweichend.className = 'hinweis';
-    abweichend.dataset.spielId = spiel.id;
-    const summe = document.createElement('summary');
-    summe.textContent = 'Anderes Ergebnis melden';
-    abweichend.append(summe, reihe);
-    karte.append(abweichend);
-  } else if (darfEintragen && (!bestaetigt || adminModus)) {
+    karte.append(bestaetigen, ausklappen('Anderes Ergebnis melden'));
+  } else if (darfEintragen && bestaetigt && alsAdmin) {
+    karte.append(ausklappen('Ergebnis ändern (Admin)'));
+  } else if (darfEintragen && !bestaetigt) {
     karte.append(reihe);
   }
 
-  if (adminModus && !nurLesen && spiel.legs_a === null && boards) karte.append(boardAktionen(spiel, boards));
+  if (alsAdmin && !nurLesen && spiel.legs_a === null && boards) karte.append(boardAktionen(spiel, boards));
 
-  if (adminModus && !nurLesen && spiel.legs_a !== null) {
+  if (alsAdmin && !nurLesen && spiel.legs_a !== null) {
     const loeschen = document.createElement('button');
     loeschen.type = 'button';
     loeschen.className = 'sekundaer';
@@ -670,13 +777,14 @@ function zeichneAbend(abend, teilnahmen, spiele) {
   }
   karte.append(knopfReihe);
 
-  if (eigene?.status === 'zugesagt' && abend.status !== 'abgesagt' && !hatErgebnis) {
+  // Mitbringen angeben oder ändern: seit 1.4.2 auch nach dem Anmeldeschluss (Datenbankfunktion mitbringen_setzen).
+  if (['zugesagt', 'nur_equipment'].includes(eigene?.status) && !['abgesagt', 'gewertet'].includes(abend.status) && !hatErgebnis) {
     const mit = document.createElement('button');
     mit.type = 'button';
     mit.className = 'sekundaer';
-    mit.textContent = 'Mitbringen angeben';
+    mit.textContent = eigene.equipment_items?.length ? 'Mitbringen ändern' : 'Mitbringen angeben';
     mit.addEventListener('click', () => {
-      equipmentOffenFuer = { id: abend.id, schalter: false };
+      equipmentOffenFuer = { id: abend.id, schalter: eigene.status === 'nur_equipment' };
       zeichneAbende().catch(() => {});
     });
     karte.append(mit);
@@ -797,7 +905,8 @@ function zeichneEquipmentMaske(abend, eigene, schalter) {
       statusZeile.textContent = 'Bitte wähl mindestens ein Equipment.';
       return;
     }
-    if (schalter) {
+    // Wer schon „Nur Equipment“ ist, ändert nur das Mitbringen: geht auch nach dem Anmeldeschluss (seit 1.4.2).
+    if (schalter && eigene?.status !== 'nur_equipment') {
       setzeTeilnahme(abend.id, 'nur_equipment', items);
     } else {
       speichereMitbringen(abend.id, items);
@@ -1046,6 +1155,7 @@ function zeichneKoBaum(spiele) {
       const id = seite === 'a' ? s.spieler_a : s.spieler_b;
       n.textContent = id ? (seite === 'a' ? nameA(s) : nameB(s)) : koSeite(s, seite);
       if (!id) n.className = 'offen';
+      else if (id === userId) n.className = 'ich';
       const legs = document.createElement('strong');
       legs.textContent = s.legs_a === null ? '' : String(seite === 'a' ? s.legs_a : s.legs_b);
       const sieg = s.legs_a !== null && ((seite === 'a') === (s.legs_a > s.legs_b));
@@ -1089,10 +1199,16 @@ function dranBox(spiele) {
   const h = document.createElement('h2');
   h.textContent = mein.gestartet_am ? `Du spielst: Board ${mein.board} gegen ${gegner}` : `Du bist dran: Board ${mein.board} gegen ${gegner}`;
   box.append(h);
+  if (aktuellerAbend) {
+    const modus = document.createElement('p');
+    modus.className = 'dran-modus';
+    modus.textContent = `Gespielt wird: ${SPIELMODI[modusFuerSpiel(aktuellerAbend, mein)].label}`;
+    box.append(modus);
+  }
   if (!mein.gestartet_am) {
     const p = document.createElement('p');
     p.className = 'hinweis';
-    p.textContent = 'Erst „Spiel läuft“ tippen, dann die Zähl-App starten.';
+    p.textContent = 'Am Board angekommen? Erst hier tippen, dann die Zähl-App starten.';
     box.append(p, spielLaeuftKnopf(mein));
   }
   return box;
@@ -1165,9 +1281,15 @@ function zeichneSpielerPlan(spiele) {
 }
 
 // Spielplan-Seite. Alle sehen die Spieleransicht. Die Verwaltung (nur Admin) ist eine eigene Ebene.
-async function zeichnePlan(abendId, ansicht = 'plan') {
+async function zeichnePlan(abendId, ansicht = 'plan', reiter = null) {
+  // Die frühere Seite „Ergebnisse“ ist seit 1.4.2 der Reiter „Spielbetrieb“ der Verwaltung.
+  if (ansicht === 'ergebnisse' && adminModus) {
+    history.replaceState(null, '', `#verwaltung/${abendId}/spielbetrieb`);
+    ansicht = 'verwaltung';
+    reiter = 'spielbetrieb';
+  }
   const alsVerwaltung = ansicht === 'verwaltung' && adminModus;
-  const alsErgebnisse = ansicht === 'ergebnisse' && adminModus;
+  spielerAnsicht = !alsVerwaltung;
   $('plan-status').textContent = '';
   const { abende, teilnahmen, spiele, bull } = await ladeAbende();
   const abend = abende.find((a) => a.id === abendId);
@@ -1175,6 +1297,7 @@ async function zeichnePlan(abendId, ansicht = 'plan') {
     .filter((b) => b.evening_id === abendId)
     .map((b) => ({ group_name: b.group_name, spieler: b.player_id, rang: b.rang }));
   aktuellerTurniermodus = abend?.turniermodus ?? null;
+  aktuellerAbend = abend ?? null;
   const liste = $('plan-liste');
   liste.replaceChildren();
 
@@ -1183,55 +1306,15 @@ async function zeichnePlan(abendId, ansicht = 'plan') {
     $('plan-teilnehmer').textContent = '';
     return;
   }
-  const vorsatz = alsVerwaltung ? 'Verwaltung · ' : alsErgebnisse ? 'Ergebnisse · ' : '';
+  const vorsatz = alsVerwaltung ? 'Verwaltung · ' : '';
   $('plan-titel').textContent = `${vorsatz}${zeitText(abend.beginn_at)} · ${abend.ort ?? 'Siedlerkeller'} · ${modusKurz(abend)}`;
 
   const eigene = spiele.filter((s) => s.evening_id === abend.id);
 
-  if (alsErgebnisse) {
-    $('plan-teilnehmer').textContent = '';
-    const boardsJetzt = zeichneBoardUebersicht(eigene);
-    if (boardsJetzt) liste.append(boardsJetzt);
-    liste.append(zeichneErgebnisseite(abend, eigene));
-    return;
-  }
-
   if (alsVerwaltung) {
-    const zugesagt = teilnahmen
-      .filter((t) => t.evening_id === abend.id && t.status === 'zugesagt')
-      .map((t) => t.profiles?.anzeigename ?? 'Unbekannt');
     $('plan-teilnehmer').textContent = '';
     const { data: profile } = await supabase.from('profiles').select('id, anzeigename');
-    liste.append(zeichneTeilnehmer(abend, teilnahmen, profile ?? []));
-    if (eigene.length > 0) {
-      const zuErgebnissen = document.createElement('button');
-      zuErgebnissen.type = 'button';
-      const offen = eigene.filter((s) => !s.bestaetigt_von).length;
-      zuErgebnissen.textContent = offen > 0
-        ? `Ergebnisse eintragen und bestätigen (${offen} offen)`
-        : 'Ergebnisse ansehen (alle bestätigt)';
-      zuErgebnissen.addEventListener('click', () => {
-        window.location.hash = `ergebnisse/${abend.id}`;
-      });
-      liste.append(zuErgebnissen);
-    }
-    liste.append(zeichneAdminBereich(abend, eigene, boardsFuer(abend.id, teilnahmen), zugesagt.length));
-    const boardsJetzt = zeichneBoardUebersicht(eigene);
-    if (boardsJetzt) liste.append(boardsJetzt);
-    // Mit nur einer Vorrundengruppe (3 bis 5 Spieler) gibt es kein Finale.
-    const vorrunde = gruppenphase(eigene);
-    const vorrundenGruppen = new Set(vorrunde.map((s) => s.group_name));
-    const finaleBlock = vorrundenGruppen.size >= 2 ? zeichneFinaleVerwaltung(abend, eigene) : null;
-    // Ist die Vorrunde fertig und das Finale noch nicht ausgelost, steht das Finale oben.
-    // Das Ausbullen steht im jeweiligen Block zwischen Tabellen und Spielplan.
-    const finaleSteht = finaleBlock && vorrunde.length > 0 && vorrunde.every((s) => s.bestaetigt_von)
-      && !eigene.some(istFinale);
-    if (finaleSteht) {
-      liste.append(finaleBlock, zeichneVorrundeVerwaltung(abend, eigene));
-    } else {
-      liste.append(zeichneVorrundeVerwaltung(abend, eigene));
-      if (finaleBlock) liste.append(finaleBlock);
-    }
+    liste.append(zeichneVerwaltung(abend, eigene, teilnahmen, profile ?? [], reiter));
     return;
   }
 
@@ -1256,8 +1339,106 @@ async function zeichnePlan(abendId, ansicht = 'plan') {
   liste.append(zeichneSpielerPlan(eigene));
 }
 
+// Verwaltung eines Abends (seit 1.4.2) mit vier Reitern statt einer langen Seite.
+// Ohne Reiter in der Adresse springt sie auf den Reiter, der zum Stand des Abends passt.
+const VERWALTUNG_REITER = [
+  ['vorbereitung', 'Vorbereitung'],
+  ['spielbetrieb', 'Spielbetrieb'],
+  ['turnier', 'Turnier'],
+  ['notfall', 'Notfall'],
+];
+
+function standardReiter(abend, spiele) {
+  if (abend.status === 'abgesagt') return 'notfall';
+  if (spiele.length === 0) return 'vorbereitung';
+  if (abend.status === 'gewertet') return 'turnier';
+  return 'spielbetrieb';
+}
+
+function zeichneVerwaltung(abend, eigene, teilnahmen, profile, reiter) {
+  const aktiv = VERWALTUNG_REITER.some(([k]) => k === reiter) ? reiter : standardReiter(abend, eigene);
+  const zugesagt = teilnahmen.filter((t) => t.evening_id === abend.id && t.status === 'zugesagt');
+  const teile = adminTeile(abend, eigene, boardsFuer(abend.id, teilnahmen), zugesagt.length);
+  const offen = eigene.filter((s) => !s.bestaetigt_von).length;
+
+  const bereich = document.createElement('div');
+  bereich.className = 'verwaltung';
+
+  const leiste = document.createElement('nav');
+  leiste.className = 'reiter-leiste';
+  leiste.setAttribute('aria-label', 'Bereiche der Verwaltung');
+  const zusatz = {
+    vorbereitung: ` (${zugesagt.length})`,
+    spielbetrieb: eigene.length > 0 && offen > 0 ? ` (${offen} offen)` : '',
+    turnier: '',
+    notfall: '',
+  };
+  for (const [key, label] of VERWALTUNG_REITER) {
+    const k = document.createElement('button');
+    k.type = 'button';
+    k.textContent = label + zusatz[key];
+    if (key === aktiv) {
+      k.classList.add('aktiv');
+      k.setAttribute('aria-current', 'page');
+    }
+    k.addEventListener('click', () => {
+      window.location.hash = `verwaltung/${abend.id}/${key}`;
+    });
+    leiste.append(k);
+  }
+  bereich.append(leiste, teile.meldung);
+
+  const leer = (text) => Object.assign(document.createElement('p'), { className: 'hinweis', textContent: text });
+  const inhalt = document.createElement('div');
+  inhalt.className = 'reiter-inhalt';
+
+  if (aktiv === 'vorbereitung') {
+    inhalt.append(zeichneTeilnehmer(abend, teilnahmen, profile, eigene.length === 0));
+    if (abend.status === 'abgesagt') inhalt.append(leer('Der Abend ist abgesagt. Wiederöffnen unter „Notfall“.'));
+    else inhalt.append(...teile.vorbereitung);
+  } else if (aktiv === 'spielbetrieb') {
+    if (eigene.length === 0) {
+      inhalt.append(leer('Noch nicht ausgelost. Das geht unter „Vorbereitung“.'));
+    } else {
+      const boardsJetzt = zeichneBoardUebersicht(eigene);
+      if (boardsJetzt) inhalt.append(boardsJetzt);
+      inhalt.append(...teile.betrieb, zeichneErgebnisseite(abend, eigene));
+      if (teile.betriebModus) inhalt.append(teile.betriebModus);
+    }
+  } else if (aktiv === 'turnier') {
+    if (eigene.length === 0) {
+      inhalt.append(leer('Noch nicht ausgelost. Das geht unter „Vorbereitung“.'));
+    } else {
+      // Mit nur einer Vorrundengruppe (3 bis 5 Spieler) gibt es kein Finale.
+      const vorrunde = gruppenphase(eigene);
+      const vorrundenGruppen = new Set(vorrunde.map((s) => s.group_name));
+      const finaleBlock = vorrundenGruppen.size >= 2 ? zeichneFinaleVerwaltung(abend, eigene) : null;
+      // Ist die Vorrunde fertig und das Finale noch nicht ausgelost, steht das Finale oben.
+      const finaleSteht = finaleBlock && vorrunde.length > 0 && vorrunde.every((s) => s.bestaetigt_von)
+        && !eigene.some(istFinale);
+      if (finaleSteht) inhalt.append(finaleBlock, zeichneVorrundeVerwaltung(abend, eigene));
+      else {
+        inhalt.append(zeichneVorrundeVerwaltung(abend, eigene));
+        if (finaleBlock) inhalt.append(finaleBlock);
+      }
+      const abschluss = document.createElement('section');
+      abschluss.className = 'verwaltung-block';
+      const h = document.createElement('h3');
+      h.textContent = 'Abschluss';
+      abschluss.append(h, ...teile.turnier);
+      inhalt.append(abschluss);
+    }
+  } else {
+    inhalt.append(leer('Diese Knöpfe ändern den Abend grundlegend. Jeder fragt vorher nach.'), ...teile.notfall);
+  }
+  bereich.append(inhalt);
+  return bereich;
+}
+
 // Verwaltung, Teilnehmer im Überblick: Zusagen, nur Equipment, Warteliste, Absagen, ohne Antwort.
-function zeichneTeilnehmer(abend, teilnahmen, profile) {
+// Seit 1.4.2: vor der Auslosung Spieler hinzufügen und entfernen (nur Spieler mit Konto).
+function zeichneTeilnehmer(abend, teilnahmen, profile, vorAuslosung = false) {
+  const bearbeitbar = vorAuslosung && !['gewertet', 'abgesagt'].includes(abend.status);
   const eigene = teilnahmen.filter((t) => t.evening_id === abend.id);
   const reihenfolge = { zugesagt: 0, nur_equipment: 1, warteliste: 2, abgesagt: 3 };
   const statusText = { zugesagt: 'zugesagt', nur_equipment: 'nur Equipment', warteliste: 'Warteliste', abgesagt: 'abgesagt' };
@@ -1293,8 +1474,27 @@ function zeichneTeilnehmer(abend, teilnahmen, profile) {
       const tr = body.insertRow();
       tr.className = `teilnehmer-${t.status}`;
       tr.insertCell().textContent = t.profiles?.anzeigename ?? 'Unbekannt';
-      tr.insertCell().textContent = statusText[t.status] ?? t.status;
+      const statusZelle = tr.insertCell();
+      statusZelle.textContent = statusText[t.status] ?? t.status;
       tr.insertCell().textContent = equipmentText(t.equipment_items) || (t.equipment ?? '');
+      // Knopf in der Status-Spalte, damit die Tabelle auf dem Handy nicht breiter wird.
+      if (bearbeitbar) {
+        const name = t.profiles?.anzeigename ?? 'Unbekannt';
+        const zelle = statusZelle;
+        const k = document.createElement('button');
+        k.type = 'button';
+        k.className = 'sekundaer klein';
+        if (t.status === 'zugesagt' || t.status === 'warteliste') {
+          k.textContent = '✕ raus';
+          k.title = `${name} vom Abend nehmen`;
+          k.addEventListener('click', () => teilnahmeAendern(abend, t.player_id, 'abgesagt', name));
+        } else {
+          k.textContent = '+ dazu';
+          k.title = `${name} für den Abend zusagen`;
+          k.addEventListener('click', () => teilnahmeAendern(abend, t.player_id, 'zugesagt', name));
+        }
+        zelle.append(document.createElement('br'), k);
+      }
     }
     const wrap = document.createElement('div');
     wrap.className = 'tabelle-wrap';
@@ -1307,7 +1507,61 @@ function zeichneTeilnehmer(abend, teilnahmen, profile) {
     p.textContent = `Ohne Antwort: ${ohneAntwort.join(', ')}`;
     block.append(p);
   }
+
+  if (bearbeitbar) {
+    const kandidaten = profile
+      .filter((p) => p.anzeigename && !geantwortet.has(p.id))
+      .sort((x, y) => x.anzeigename.localeCompare(y.anzeigename, 'de'));
+    const zeile = document.createElement('div');
+    zeile.className = 'spieler-hinzufuegen';
+    const auswahl = document.createElement('select');
+    auswahl.setAttribute('aria-label', 'Spieler hinzufügen');
+    auswahl.append(new Option(kandidaten.length > 0 ? 'Spieler auswählen …' : 'Alle Spieler haben schon geantwortet', ''),
+      ...kandidaten.map((p) => new Option(p.anzeigename, p.id)));
+    const knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.textContent = '+ Hinzufügen';
+    knopf.disabled = true;
+    auswahl.addEventListener('change', () => { knopf.disabled = !auswahl.value; });
+    knopf.addEventListener('click', () => {
+      const name = auswahl.selectedOptions[0]?.textContent ?? '';
+      teilnahmeAendern(abend, auswahl.value, 'zugesagt', name);
+    });
+    zeile.append(auswahl, knopf);
+    block.append(zeile);
+    const ohneName = profile.filter((p) => !p.anzeigename).length;
+    if (ohneName > 0) {
+      block.append(Object.assign(document.createElement('p'), {
+        className: 'hinweis',
+        textContent: `${ohneName} registrierte(r) Spieler ohne Spielernamen fehlt in der Liste. Er muss erst in der App seinen Namen eintragen.`,
+      }));
+    }
+    block.append(Object.assign(document.createElement('p'), {
+      className: 'hinweis',
+      textContent: '„✕ raus“ setzt auf „abgesagt“, nichts wird gelöscht. Nach der Auslosung geht das nur nach „Spielplan zurücksetzen“ (Reiter Notfall).',
+    }));
+  } else if (vorAuslosung === false && !['gewertet', 'abgesagt'].includes(abend.status)) {
+    block.append(Object.assign(document.createElement('p'), {
+      className: 'hinweis',
+      textContent: 'Schon ausgelost: Teilnehmer ändern geht nur nach „Spielplan zurücksetzen“ (Reiter Notfall).',
+    }));
+  }
   return block;
+}
+
+// Admin: Teilnahme eines Spielers setzen (zugesagt oder abgesagt). Mitgebrachtes Equipment bleibt stehen.
+async function teilnahmeAendern(abend, spielerId, status, name) {
+  if (!spielerId) return;
+  if (status === 'abgesagt' && !confirm(`${name} vom Abend nehmen? Er wird als „abgesagt“ geführt.`)) return;
+  const { error } = await supabase
+    .from('attendance')
+    .upsert({ evening_id: abend.id, player_id: spielerId, status }, { onConflict: 'evening_id,player_id' });
+  if (error) {
+    statusZeile.textContent = `Nicht gespeichert: ${error.message}`;
+    return;
+  }
+  await route();
+  statusZeile.textContent = status === 'zugesagt' ? `${name} ist jetzt zugesagt.` : `${name} ist jetzt abgesagt.`;
 }
 
 // Eigene Seite für Ergebnisse (Admin): wartet auf Bestätigung, ohne Ergebnis, bestätigt.
@@ -1315,15 +1569,6 @@ function zeichneTeilnehmer(abend, teilnahmen, profile) {
 function zeichneErgebnisseite(abend, spiele) {
   const seite = document.createElement('div');
   seite.className = 'ergebnisseite';
-
-  const zurueck = document.createElement('button');
-  zurueck.type = 'button';
-  zurueck.className = 'sekundaer';
-  zurueck.textContent = 'Zur Verwaltung';
-  zurueck.addEventListener('click', () => {
-    window.location.hash = `verwaltung/${abend.id}`;
-  });
-  seite.append(zurueck);
 
   if (spiele.length === 0) {
     seite.append(Object.assign(document.createElement('p'), { className: 'hinweis', textContent: 'Noch kein Spielplan ausgelost.' }));
@@ -1359,12 +1604,13 @@ function zeichneErgebnisseite(abend, spiele) {
       ? `K.-o. · ${koKurz(s.group_name)}${ort ? ` · ${ort}` : ''}`
       : `${istFinale(s) ? 'Finale · ' : ''}Runde ${s.runde} · ${s.group_name}${ort ? ` · ${ort}` : ''}`;
     const paarung = document.createElement('strong');
-    paarung.textContent = paarungText(s);
+    paarung.append(paarungKnoten(s));
+    if (istMeins(s)) z.classList.add('meins');
     info.append(kopf, paarung);
     if (s.legs_a !== null) {
       const stand = document.createElement('span');
       stand.className = s.bestaetigt_von ? 'erg-stand bestaetigt' : 'erg-stand offen';
-      stand.textContent = s.bestaetigt_von ? `${s.legs_a}:${s.legs_b} bestätigt` : `${s.legs_a}:${s.legs_b} eingetragen`;
+      stand.textContent = s.bestaetigt_von ? `${ergebnisSatz(s)} · bestätigt` : `${ergebnisSatz(s)} · eingetragen`;
       info.append(stand);
     }
     z.append(info);
@@ -1379,7 +1625,7 @@ function zeichneErgebnisseite(abend, spiele) {
       const ok = document.createElement('button');
       ok.type = 'button';
       ok.className = 'erg-bestaetigen';
-      ok.textContent = `✓ ${s.legs_a}:${s.legs_b}`;
+      ok.textContent = '✓ Stimmt – bestätigen';
       ok.title = 'Ergebnis bestätigen';
       ok.addEventListener('click', async () => {
         const { error } = await supabase.rpc('confirm_match_result', { p_match: s.id });
@@ -1387,19 +1633,26 @@ function zeichneErgebnisseite(abend, spiele) {
       });
       knoepfe.append(ok);
     }
-    for (const [la, lb] of ERGEBNISSE) {
-      const k = document.createElement('button');
-      k.type = 'button';
-      k.className = 'sekundaer';
-      k.textContent = `${la}:${lb}`;
-      if (s.legs_a === la && s.legs_b === lb) k.classList.add('aktiv');
-      k.addEventListener('click', async () => {
-        if (s.bestaetigt_von && (s.legs_a !== la || s.legs_b !== lb)
-          && !confirm(`Das bestätigte Ergebnis ${s.legs_a}:${s.legs_b} wirklich auf ${la}:${lb} ändern?`)) return;
-        const { error } = await supabase.rpc('set_match_result', { p_match: s.id, p_legs_a: la, p_legs_b: lb });
-        await nachAktion(error && `Ergebnis nicht gespeichert: ${error.message}`, `Ergebnis ${la}:${lb} gespeichert und bestätigt.`);
-      });
-      knoepfe.append(k);
+    const eingabe = siegerEingabe(s, async (la, lb) => {
+      if (s.bestaetigt_von && (s.legs_a !== la || s.legs_b !== lb)
+        && !confirm(`Das bestätigte Ergebnis „${ergebnisSatz(s)}“ wirklich ändern in „${ergebnisSatz(s, la, lb)}“?`)) {
+        route().catch(() => {});
+        return;
+      }
+      const { error } = await supabase.rpc('set_match_result', { p_match: s.id, p_legs_a: la, p_legs_b: lb });
+      await nachAktion(error && `Ergebnis nicht gespeichert: ${error.message}`, `Gespeichert und bestätigt: ${ergebnisSatz(s, la, lb)}.`);
+    }, { kompakt: true });
+    if (s.legs_a === null) {
+      knoepfe.append(eingabe);
+    } else {
+      // Vorhandene Ergebnisse nur aufgeklappt ändern, damit die Liste übersichtlich bleibt.
+      const d = document.createElement('details');
+      d.className = 'hinweis erg-aendern';
+      d.open = ergebnisAuswahl.has(s.id);
+      const sum = document.createElement('summary');
+      sum.textContent = 'Ergebnis ändern';
+      d.append(sum, eingabe);
+      knoepfe.append(d);
     }
     z.append(knoepfe);
     return z;
@@ -1408,7 +1661,9 @@ function zeichneErgebnisseite(abend, spiele) {
   const abschnitt = (titel, liste, offen = true) => {
     const d = document.createElement('details');
     d.className = 'verwaltung-block erg-abschnitt';
-    d.open = offen;
+    const schluessel = `${abend.id}|${titel}`;
+    d.open = abschnittOffen.get(schluessel) ?? (offen || liste.some((s) => ergebnisAuswahl.has(s.id)));
+    d.addEventListener('toggle', () => abschnittOffen.set(schluessel, d.open));
     const sum = document.createElement('summary');
     sum.textContent = `${titel} (${liste.length})`;
     d.append(sum);
@@ -1457,7 +1712,7 @@ function zeichneVorrundeVerwaltung(abend, spiele) {
     } else {
       block.append(zeichneTurnier(vorrunde, { finale: false }));
       if (ausbullen) block.append(ausbullen);
-      block.append(zeichneSpielplan(vorrunde, false, boardAnzahl(spiele)));
+      block.append(eingeklappterSpielplan(vorrunde, boardAnzahl(spiele), `${abend.id}|vorrunde`));
     }
   }
   return block;
@@ -1586,10 +1841,10 @@ function zeichneKoVerwaltung(abend, spiele) {
       ? `Der K.-o.-Baum ist für 7 oder 8 Spieler gedacht, hier sind es ${anzahl}.`
       : gleichstand.length > 0
         ? 'Erst den Gleichstand in der Vorrunde ausbullen (bei den Gruppentabellen), dann den K.-o.-Baum auslosen.'
-        : 'Auslosen, wenn alle Vorrunden-Ergebnisse bestätigt sind. Viertel- und Halbfinale und die Plätze 5–8 im Vorrundenmodus, Finale und Spiel um Platz 3 im Finalmodus.';
+        : 'Auslosen, wenn alle Vorrunden-Ergebnisse bestätigt sind. Viertel-, Halbfinale und Plätze 5–8 im K.-o.-Modus (ohne eigene Wahl wie die Vorrunde), Finale und Spiel um Platz 3 im Finalmodus.';
     block.append(hinweis, zeichneTurnier(spiele, { nur: [], finale: true }));
   } else {
-    block.append(zeichneKoBaum(spiele), zeichneSpielplan(ko, false, boardAnzahl(spiele)));
+    block.append(zeichneKoBaum(spiele), eingeklappterSpielplan(ko, boardAnzahl(spiele), `${abend.id}|ko`));
   }
   return block;
 }
@@ -1662,7 +1917,7 @@ function zeichneFinaleVerwaltung(abend, spiele) {
     const ausbullenFinale = zeichneAusbullen(abend, finale);
     block.append(zeichneTurnier(finale, { finale: false }));
     if (ausbullenFinale) block.append(ausbullenFinale);
-    block.append(zeichneSpielplan(finale, false, boardAnzahl(spiele)));
+    block.append(eingeklappterSpielplan(finale, boardAnzahl(spiele), `${abend.id}|finale`));
   }
   return block;
 }
@@ -1736,12 +1991,13 @@ function anmeldeschlussZeile(abend) {
 // Spielmodus und Dauer je Spielrunde (Entscheidung 02.12.2026). Die Dauer steuert die Zeitschätzung beim Auslosen.
 // Speichert Spielmodus und Dauer; minuten_pro_runde bleibt leer, wenn er der Vorgabe des Modus entspricht.
 // spielmodus_finale bleibt leer, wenn das Finale wie die Vorrunde gespielt wird.
-async function speichereModus(abend, spielmodus, minuten, finale = '') {
+async function speichereModus(abend, spielmodus, minuten, finale = '', ko = '') {
   const vorgabe = SPIELMODI[spielmodus].minutenProRunde;
   const werte = {
     spielmodus,
     minuten_pro_runde: minuten === vorgabe ? null : minuten,
     spielmodus_finale: finale && finale !== spielmodus ? finale : null,
+    spielmodus_ko: ko && ko !== spielmodus ? ko : null,
   };
   const { error } = await supabase.from('evenings').update(werte).eq('id', abend.id);
   if (!error) Object.assign(abend, werte);
@@ -1771,8 +2027,17 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
   dauer.value = String(minutenProRunde(abend));
   dauerLabel.append(dauer);
   // Finale (nur bei mehreren Gruppen): z. B. Vorrunde Single Out, Finale Double Out (seit 1.2.4).
+  // K.-o.-Runde (seit 1.4.2): Viertel-, Halbfinale, Platzierungsspiele; Finale und Platz 3 über „Finale“.
+  const koLabel = document.createElement('label');
+  koLabel.textContent = 'K.-o.-Runde (VF, HF, Plätze 5–8)';
+  const koAuswahl = document.createElement('select');
+  koAuswahl.append(new Option('wie Vorrunde', ''));
+  for (const [wert, m] of Object.entries(SPIELMODI)) koAuswahl.append(new Option(m.label, wert));
+  const gespeichertKo = koAbweichend(abend) ? abend.spielmodus_ko : '';
+  koAuswahl.value = gespeichertKo;
+  koLabel.append(koAuswahl);
   const finaleLabel = document.createElement('label');
-  finaleLabel.textContent = 'Finale';
+  finaleLabel.textContent = 'Finale und Platz 3';
   const finaleAuswahl = document.createElement('select');
   finaleAuswahl.id = 'spielmodus-finale-auswahl';
   finaleAuswahl.append(new Option('wie Vorrunde', ''));
@@ -1790,18 +2055,22 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
     return Number.isInteger(m) && m >= 5 && m <= 90 ? m : null;
   };
   const finaleWert = () => (finaleAuswahl.value === auswahl.value ? '' : finaleAuswahl.value);
+  const koWert = () => (koAuswahl.value === auswahl.value ? '' : koAuswahl.value);
   zeile.werte = () => {
     const minuten = minutenGueltig();
     const finale = finaleWert();
+    const ko = koWert();
     return {
       spielmodus: auswahl.value,
       minuten,
       finale,
+      ko,
       minutenFinale: finale ? SPIELMODI[finale].minutenProRunde : minuten,
+      minutenKo: ko ? SPIELMODI[ko].minutenProRunde : minuten,
     };
   };
   zeile.geaendert = () => auswahl.value !== modusVon(abend) || minutenGueltig() !== minutenProRunde(abend)
-    || finaleWert() !== gespeichertFinale;
+    || finaleWert() !== gespeichertFinale || koWert() !== gespeichertKo;
   const aktualisiere = () => {
     hinweis.hidden = !zeile.geaendert();
     beiAenderung();
@@ -1813,6 +2082,7 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
   });
   dauer.addEventListener('input', aktualisiere);
   finaleAuswahl.addEventListener('change', aktualisiere);
+  koAuswahl.addEventListener('change', aktualisiere);
 
   const speichern = document.createElement('button');
   speichern.type = 'button';
@@ -1824,17 +2094,24 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
       statusZeile.textContent = 'Minuten je Spielrunde: bitte eine ganze Zahl von 5 bis 90.';
       return;
     }
-    const error = await speichereModus(abend, auswahl.value, minuten, finaleWert());
+    const error = await speichereModus(abend, auswahl.value, minuten, finaleWert(), koWert());
     if (error) {
       statusZeile.textContent = `Modus nicht gespeichert: ${error.message}`;
       return;
     }
     await route();
     statusZeile.textContent = `Spielmodus gespeichert: ${modusLabel(abend)}; ${minuten} min je Spielrunde`
-      + (finaleAbweichend(abend) ? `, Finale ${minutenFinale(abend)} min.` : '.');
+      + (koAbweichend(abend) ? `, K.-o. ${minutenKo(abend)} min` : '')
+      + (finaleAbweichend(abend) ? `, Finale ${minutenFinale(abend)} min.` : '.')
+      + (aktuellerAbendHatSpiele(abend) ? ' Gilt für alle Spiele, die noch nicht gestartet sind.' : '');
   });
-  zeile.append(modusLabelEl, dauerLabel, finaleLabel, speichern, hinweis);
+  zeile.append(modusLabelEl, dauerLabel, koLabel, finaleLabel, speichern, hinweis);
   return zeile;
+}
+
+// Hat der Abend schon Spiele? (Für den Hinweis beim Speichern des Modus.)
+function aktuellerAbendHatSpiele(abend) {
+  return Boolean(aktuellerAbend && aktuellerAbend.id === abend.id && aktuellerAbend.ausgelost_am);
 }
 
 // Zeitmessung (seit 1.3.1): „Spielbeginn“ drücken, wenn die erste Runde wirklich anfängt.
@@ -1899,15 +2176,14 @@ function vorzeitigKnopf(abend, spiele) {
   return knopf;
 }
 
-function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
-  const bereich = document.createElement('div');
-  bereich.className = 'admin-bereich';
-  const titel = document.createElement('h3');
-  titel.textContent = 'Verwaltung';
+// Seit 1.4.2 in Teile für die Reiter der Verwaltung zerlegt (Vorbereitung, Spielbetrieb, Turnier, Notfall).
+function adminTeile(abend, spiele, gemeldet, zugesagtAnzahl) {
+  const teile = { meldung: null, vorbereitung: [], betrieb: [], betriebModus: null, turnier: [], notfall: [] };
   const meldung = document.createElement('p');
   meldung.className = 'hinweis';
   meldung.id = 'admin-meldung';
   meldung.setAttribute('role', 'status');
+  teile.meldung = meldung;
   const boardsZeile = document.createElement('label');
   boardsZeile.className = 'boards-zeile';
   boardsZeile.textContent = `Boards am Abend (gemeldet: ${gemeldet})`;
@@ -1933,11 +2209,12 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   const modusZeile = ['gewertet', 'abgesagt'].includes(abend.status) ? null : spielmodusZeile(abend, () => fuelleGruppen());
   const vorschauMinuten = () => modusZeile?.werte().minuten ?? minutenProRunde(abend);
   const vorschauFinale = () => modusZeile?.werte().minutenFinale ?? minutenFinale(abend);
+  const vorschauKo = () => modusZeile?.werte().minutenKo ?? minutenKo(abend);
   const fuelleGruppen = () => {
     let optionen = [];
     let fehler = null;
     try {
-      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1, minutesPerSlot: vorschauMinuten(), minutesPerSlotFinale: vorschauFinale() });
+      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1, minutesPerSlot: vorschauMinuten(), minutesPerSlotFinale: vorschauFinale(), minutesPerSlotKo: vorschauKo() });
       if (optionen.length === 0) fehler = 'Für eine Auslosung braucht es mindestens 3 Zusagen.';
     } catch (e) {
       fehler = e.message;
@@ -1954,7 +2231,7 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
       // Vorschlag: mit wie vielen Boards ein Modus ins Zeitfenster passt (z. B. 4 Spieler an 1 Board).
       const jetzt = Number(boardsEingabe.value) || 1;
       const andere = [1, 2, 3, 4].filter((b) => b !== jetzt)
-        .map((b) => ({ b, modus: turnierModi({ players: zugesagtAnzahl, boards: b, minutesPerSlot: vorschauMinuten(), minutesPerSlotFinale: vorschauFinale() }).find((o) => o.passt) }))
+        .map((b) => ({ b, modus: turnierModi({ players: zugesagtAnzahl, boards: b, minutesPerSlot: vorschauMinuten(), minutesPerSlotFinale: vorschauFinale(), minutesPerSlotKo: vorschauKo() }).find((o) => o.passt) }))
         .filter((x) => x.modus);
       fehler = `Kein Modus passt in ${ZIELZEIT.min - ZIELZEIT.toleranz}–${ZIELZEIT.max + ZIELZEIT.toleranz} min.`
         + (andere.length > 0
@@ -1969,10 +2246,9 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   gruppenAuswahl.addEventListener('change', merkeWahl);
   fuelleGruppen();
 
-  bereich.append(titel, meldung);
-  if (modusZeile) bereich.append(modusZeile);
-  bereich.append(boardsZeile, gruppenZeile);
-  if (['offen', 'geplant'].includes(abend.status)) bereich.append(anmeldeschlussZeile(abend));
+  if (modusZeile) teile.vorbereitung.push(modusZeile);
+  teile.vorbereitung.push(boardsZeile, gruppenZeile);
+  if (['offen', 'geplant'].includes(abend.status)) teile.vorbereitung.push(anmeldeschlussZeile(abend));
 
   if (abend.status === 'abgesagt') {
     const wieder = document.createElement('button');
@@ -1980,8 +2256,8 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
     wieder.className = 'sekundaer';
     wieder.textContent = 'Wiederöffnen';
     wieder.addEventListener('click', () => abendWiederoeffnen(abend));
-    bereich.append(wieder, loeschenKnopf(abend, spiele, zugesagtAnzahl));
-    return bereich;
+    teile.notfall.push(wieder, loeschenKnopf(abend, spiele, zugesagtAnzahl));
+    return teile;
   }
 
   const aus = document.createElement('button');
@@ -1994,12 +2270,12 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   aus.addEventListener('click', async () => {
     // Ungespeicherte Änderung am Spielmodus vor dem Auslosen übernehmen.
     if (modusZeile?.geaendert()) {
-      const { spielmodus, minuten, finale } = modusZeile.werte();
+      const { spielmodus, minuten, finale, ko } = modusZeile.werte();
       if (minuten === null) {
         statusZeile.textContent = 'Minuten je Spielrunde: bitte eine ganze Zahl von 5 bis 90.';
         return;
       }
-      const error = await speichereModus(abend, spielmodus, minuten, finale);
+      const error = await speichereModus(abend, spielmodus, minuten, finale, ko);
       if (error) {
         statusZeile.textContent = `Modus nicht gespeichert: ${error.message}`;
         return;
@@ -2029,17 +2305,46 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
       && offeneGleichstaende(spiele, aktuellerBull).length === 0;
     werten.disabled = !fertig;
     werten.addEventListener('click', () => wertenAbend(abend));
-    bereich.append(werten);
-    if (spiele.length > 0) bereich.append(spielbeginnZeile(abend), vorzeitigKnopf(abend, spiele));
+    if (spiele.length > 0) {
+      teile.betrieb.push(spielbeginnZeile(abend));
+      teile.turnier.push(vorzeitigKnopf(abend, spiele));
+    }
+    teile.turnier.push(werten);
   }
 
-  const leinwand = document.createElement('button');
-  leinwand.type = 'button';
-  leinwand.className = 'sekundaer';
-  leinwand.textContent = abend.auf_leinwand ? 'Auf der Leinwand (aktiv)' : 'Auf der Leinwand zeigen';
-  leinwand.disabled = abend.auf_leinwand;
-  leinwand.addEventListener('click', () => leinwandZeigen(abend));
-  bereich.append(leinwand);
+  // Modus während des Abends ändern (seit 1.4.2): gilt nur für Spiele, die noch nicht gestartet sind.
+  if (spiele.length > 0 && !['gewertet', 'abgesagt'].includes(abend.status)) {
+    const d = document.createElement('details');
+    d.className = 'verwaltung-block modus-betrieb';
+    const schluessel = `${abend.id}|modus`;
+    d.open = abschnittOffen.get(schluessel) ?? false;
+    d.addEventListener('toggle', () => abschnittOffen.set(schluessel, d.open));
+    const sum = document.createElement('summary');
+    sum.textContent = `Spielmodus ändern · jetzt ${modusKurz(abend)}`;
+    const hinweis = document.createElement('p');
+    hinweis.className = 'hinweis';
+    hinweis.textContent = 'Gilt nur für Spiele, die noch nicht gestartet sind. Gestartete und gespielte Spiele behalten ihren Modus.';
+    d.append(sum, hinweis, spielmodusZeile(abend));
+    teile.betriebModus = d;
+  }
+
+  // Leinwand (seit 1.4.2 in der Vorbereitung). Im Spielbetrieb nur als Warnung, wenn sie diesen Abend nicht zeigt.
+  const leinwandKnopf = () => {
+    const k = document.createElement('button');
+    k.type = 'button';
+    k.className = 'sekundaer';
+    k.textContent = abend.auf_leinwand ? 'Auf der Leinwand (aktiv)' : 'Auf der Leinwand zeigen';
+    k.disabled = abend.auf_leinwand;
+    k.addEventListener('click', () => leinwandZeigen(abend));
+    return k;
+  };
+  teile.vorbereitung.push(leinwandKnopf());
+  if (!abend.auf_leinwand) {
+    const warnung = document.createElement('p');
+    warnung.className = 'hinweis leinwand-warnung';
+    warnung.textContent = 'Die Leinwand zeigt gerade nicht diesen Abend.';
+    teile.betrieb.push(warnung, leinwandKnopf());
+  }
 
   const reihe = document.createElement('div');
   reihe.className = 'knoepfe';
@@ -2055,8 +2360,9 @@ function zeichneAdminBereich(abend, spiele, gemeldet, zugesagtAnzahl) {
   absagen.addEventListener('click', () => abendAbsagen(abend));
   reihe.append(zuruecksetzen, absagen);
 
-  bereich.append(aus, reihe, loeschenKnopf(abend, spiele, zugesagtAnzahl));
-  return bereich;
+  teile.vorbereitung.push(aus);
+  teile.notfall.push(reihe, loeschenKnopf(abend, spiele, zugesagtAnzahl));
+  return teile;
 }
 
 // Turnierübersicht: Gruppentabellen aus bestätigten Ergebnissen.
@@ -2122,6 +2428,7 @@ function zeichneTurnier(spiele, { nur = null, ohne = [], finale = true } = {}) {
     const body = tabelleEl.createTBody();
     for (const eintrag of tabelle) {
       const zeile = body.insertRow();
+      if (eintrag.id === userId) zeile.className = 'ich-zeile';
       zeile.insertCell().textContent = hatErgebnis ? String(eintrag.rang) : '–';
       zeile.insertCell().textContent = namen.get(eintrag.id) ?? 'Unbekannt';
       zeile.insertCell().textContent = `${eintrag.legsGewonnen}:${eintrag.legsVerloren}`;
@@ -2191,7 +2498,7 @@ function zeichneTurnier(spiele, { nur = null, ohne = [], finale = true } = {}) {
 async function route() {
   if (!userId) return;
   const hash = window.location.hash;
-  const plan = hash.match(/^#(plan|verwaltung|ergebnisse)\/(.+)$/);
+  const plan = hash.match(/^#(plan|verwaltung|ergebnisse)\/([^/]+)(?:\/([a-z]+))?$/);
   const termine = hash === '#termine';
   const archiv = hash === '#archiv';
   const startseite = !plan && !termine && !archiv;
@@ -2204,7 +2511,7 @@ async function route() {
   $('plan').hidden = !plan;
 
   if (plan) {
-    await zeichnePlan(plan[2], plan[1]);
+    await zeichnePlan(plan[2], plan[1], plan[3] ?? null);
   } else if (termine) {
     await zeichneAbende();
   } else if (archiv) {
@@ -2213,24 +2520,87 @@ async function route() {
 }
 
 // Änderungen anderer Spieler live übernehmen (Supabase Realtime, RLS gilt weiterhin).
+// Seit 1.4.2 abgesichert: Handys kappen die Verbindung im Ruhezustand. Darum
+// (1) beim Aufwachen/Wiederkehren neu laden, (2) abgebrochene Verbindung neu aufbauen,
+// (3) im Spielplan alle 60 s nachsehen, ob sich etwas geändert hat (Sicherheitsnetz).
 let liveGestartet = false;
-function starteLiveAktualisierung() {
-  if (liveGestartet) return;
-  liveGestartet = true;
-  let timer = null;
-  const neuZeichnen = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (userId) route().catch(() => {});
-    }, 300);
-  };
-  supabase
-    .channel('spielabend')
+let liveKanal = null;
+let liveNeuTimer = null;
+let zeichneTimer = null;
+let letzterStand = null;
+const NACHSEHEN_SEKUNDEN = 60;
+
+function neuZeichnen() {
+  clearTimeout(zeichneTimer);
+  zeichneTimer = setTimeout(() => {
+    if (userId) route().catch(() => {});
+  }, 300);
+}
+
+function liveVerbinden() {
+  clearTimeout(liveNeuTimer);
+  if (liveKanal) {
+    const alt = liveKanal;
+    liveKanal = null;
+    supabase.removeChannel(alt).catch(() => {});
+  }
+  const kanal = supabase
+    .channel(`spielabend-${Date.now()}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, neuZeichnen)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, neuZeichnen)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'evenings' }, neuZeichnen)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'ausbullen' }, neuZeichnen)
-    .subscribe();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ausbullen' }, neuZeichnen);
+  liveKanal = kanal;
+  kanal.subscribe((status) => {
+    if (kanal !== liveKanal) return; // alter Kanal, wurde bewusst ersetzt
+    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      clearTimeout(liveNeuTimer);
+      liveNeuTimer = setTimeout(liveVerbinden, 5000);
+    }
+  });
+}
+
+// Spielplan offen? Dann die ID des Abends aus der Adresse.
+function offenerAbend() {
+  const treffer = window.location.hash.match(/^#(plan|verwaltung|ergebnisse)\/([^/]+)/);
+  return treffer ? treffer[2] : null;
+}
+
+// Sicherheitsnetz: kleiner Abruf, neu gezeichnet wird nur bei einer Änderung,
+// damit aufgeklappte Bereiche und Eingaben nicht ohne Grund zurückspringen.
+async function nachsehen() {
+  if (!userId || document.visibilityState !== 'visible') return;
+  const abendId = offenerAbend();
+  if (!abendId) return;
+  const [spiele, abend, bull] = await Promise.all([
+    supabase.from('matches')
+      .select('id, spieler_a, spieler_b, legs_a, legs_b, bestaetigt_von, board, zugeordnet_am, gestartet_am, spielmodus')
+      .eq('evening_id', abendId).order('id'),
+    supabase.from('evenings').select('status, boards, spielmodus, spielmodus_finale, spielmodus_ko, turniermodus, ausgelost_am, spielbeginn_am, vorzeitig_beendet_am').eq('id', abendId),
+    supabase.from('ausbullen').select('group_name, player_id, rang').eq('evening_id', abendId),
+  ]);
+  if (spiele.error || abend.error || bull.error) return;
+  const stand = JSON.stringify([abendId, spiele.data, abend.data, bull.data]);
+  if (letzterStand !== null && stand !== letzterStand) neuZeichnen();
+  letzterStand = stand;
+}
+
+function wiederDa() {
+  if (!userId || document.visibilityState !== 'visible') return;
+  if (!liveKanal || liveKanal.state !== 'joined') liveVerbinden();
+  neuZeichnen();
+  letzterStand = null;
+}
+
+function starteLiveAktualisierung() {
+  if (liveGestartet) return;
+  liveGestartet = true;
+  liveVerbinden();
+  document.addEventListener('visibilitychange', wiederDa);
+  window.addEventListener('online', wiederDa);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) wiederDa(); });
+  window.addEventListener('hashchange', () => { letzterStand = null; });
+  setInterval(() => { nachsehen().catch(() => {}); }, NACHSEHEN_SEKUNDEN * 1000);
 }
 
 // ---------- Auslosung (Admin) ----------
@@ -2584,7 +2954,7 @@ $('leinwand-knopf').addEventListener('click', () => {
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=55', 'siedler180-rangliste');
+  window.open('rangliste.html?v=56', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
@@ -2672,14 +3042,16 @@ async function setzeTeilnahme(evening_id, status, items = null) {
   statusZeile.textContent = 'Gespeichert.';
 }
 
+// Seit 1.4.2 über die Datenbankfunktion mitbringen_setzen: geht auch nach dem Anmeldeschluss
+// und ändert nur das Mitbringen, nie die Zu- oder Absage. Ihre Fehlermeldungen sind deutsch.
 async function speichereMitbringen(evening_id, items) {
-  const { error } = await supabase
-    .from('attendance')
-    .update({ equipment_items: items, equipment: equipmentText(items), updated_at: new Date().toISOString() })
-    .eq('evening_id', evening_id)
-    .eq('player_id', userId);
+  const { error } = await supabase.rpc('mitbringen_setzen', {
+    p_evening: evening_id, p_items: items, p_text: equipmentText(items) || null,
+  });
   if (error) {
-    statusZeile.textContent = `Speichern fehlgeschlagen: ${error.message}`;
+    statusZeile.textContent = /row-level security|permission denied/i.test(error.message)
+      ? 'Speichern nicht möglich: keine Berechtigung. Bitte neu anmelden.'
+      : `Nicht gespeichert: ${error.message}`;
     return;
   }
   equipmentOffenFuer = null;

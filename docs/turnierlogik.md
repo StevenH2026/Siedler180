@@ -29,8 +29,8 @@
 - **Nachrücken boardweise und automatisch:** Ein freies Board nimmt die erste Partie der ausgelosten Reihenfolge, deren Spieler gerade nicht an einem anderen Board stehen. Frei ist ein Board, sobald ein Ergebnis eingetragen ist (Bestätigung nicht nötig).
 - **Pausenregel:** Wer in den letzten 5 Minuten ein Ergebnis eingetragen bekommen hat, kommt nur dran, wenn sonst keine Partie spielbar ist.
 - **Notlösung:** „Vorziehen“ (auf ein Board) und „Zurückstellen“, nur Admins.
-- **„Spiel läuft“:** einer der beiden Spieler oder ein Admin, keine Bestätigung. Ohne Tipp gilt die Zuordnung als Start, die Dauer ist dann ungenau.
-- **K.-o.-Baum** nur bei 7 oder 8 Spielern (bis 6 wie bisher, ab 9 drei Gruppen mit Finalgruppen). Zwei Gruppen in der Vorrunde, Viertelfinale überkreuz A1–B4, B2–A3, B1–A4, A2–B3, bei 7 Spielern Freilos für A1. Viertel-, Halbfinale und Plätze 5–8 im Vorrundenmodus, Finale und Spiel um Platz 3 im Finalmodus. Platzierung: Finale 1/2, Platz 3 3/4, Platz 5 5/6, Platz 7 7/8 (bei 7 Spielern ist der Verlierer des Platzierungsspiels 5–8 Siebter).
+- **Startknopf „Spiel an Board X starten“** (bis 1.4.1 „Spiel läuft“): einer der beiden Spieler oder ein Admin, keine Bestätigung. Ohne Tipp gilt die Zuordnung als Start, die Dauer ist dann ungenau.
+- **K.-o.-Baum** nur bei 7 oder 8 Spielern (bis 6 wie bisher, ab 9 drei Gruppen mit Finalgruppen). Zwei Gruppen in der Vorrunde, Viertelfinale überkreuz A1–B4, B2–A3, B1–A4, A2–B3, bei 7 Spielern Freilos für A1. Viertel-, Halbfinale und Plätze 5–8 im K.-o.-Modus (seit 1.4.2 eigene Wahl, sonst wie die Vorrunde), Finale und Spiel um Platz 3 im Finalmodus. Der Modus wird beim Start eines Spiels im Spiel gespeichert (`matches.spielmodus`); eine Änderung während des Abends gilt nur für noch nicht gestartete Spiele. Platzierung: Finale 1/2, Platz 3 3/4, Platz 5 5/6, Platz 7 7/8 (bei 7 Spielern ist der Verlierer des Platzierungsspiels 5–8 Siebter).
 
 ## Teilnahme und Absagen (Entscheidungen, 24.10.2026)
 - **Nur Equipment:** öffnet eine Maske, in der der Spieler einträgt, welches Equipment er mitbringen kann.

@@ -31,7 +31,7 @@ const KURZ = new Map([
 
 export const koKurz = (gruppe) => KURZ.get(gruppe) ?? gruppe.replace(/^KO /, '');
 
-// Finale und Spiel um Platz 3 laufen im Finalmodus (Double Out), alles andere im Vorrundenmodus.
+// Finale und Spiel um Platz 3 laufen im Finalmodus, die übrigen K.-o.-Spiele seit 1.4.2 im K.-o.-Modus (src/spielmodus.js).
 export const koDoppelOut = (gruppe) => gruppe === KO.finale || gruppe === KO.p3;
 
 // Quelle eines Platzes: 'S|<Spiel>' = Sieger, 'V|<Spiel>' = Verlierer.
