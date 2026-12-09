@@ -9,7 +9,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=27';
+import { APP_VERSION } from './src/version.js?v=28';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -1632,6 +1632,19 @@ function zeichneErgebnisseite(abend, spiele) {
         await nachAktion(error && `Bestätigung fehlgeschlagen: ${error.message}`, 'Ergebnis bestätigt.');
       });
       knoepfe.append(ok);
+    } else if (s.legs_a !== null && !s.bestaetigt_von && s.eingetragen_von === userId) {
+      // Seit 1.4.3: eigenen Eintrag (z. B. vom Handy als Spieler) als Admin bestätigen, wenn der Gegner nicht da ist.
+      // Bewusst nur mit Rückfrage und Prüfsatz, nicht automatisch.
+      const selbst = document.createElement('button');
+      selbst.type = 'button';
+      selbst.className = 'erg-bestaetigen-admin';
+      selbst.textContent = 'Als Admin bestätigen (Gegner nicht da)';
+      selbst.addEventListener('click', async () => {
+        if (!confirm(`Du hast dieses Ergebnis selbst eingetragen:\n„${ergebnisSatz(s)}“\n\nOhne den Gegner als Admin bestätigen?`)) return;
+        const { error } = await supabase.rpc('confirm_match_result', { p_match: s.id });
+        await nachAktion(error && `Bestätigung fehlgeschlagen: ${error.message}`, `Als Admin bestätigt: ${ergebnisSatz(s)}.`);
+      });
+      knoepfe.append(selbst);
     }
     const eingabe = siegerEingabe(s, async (la, lb) => {
       if (s.bestaetigt_von && (s.legs_a !== la || s.legs_b !== lb)
@@ -2954,7 +2967,7 @@ $('leinwand-knopf').addEventListener('click', () => {
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=56', 'siedler180-rangliste');
+  window.open('rangliste.html?v=57', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

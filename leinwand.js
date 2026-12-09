@@ -307,7 +307,14 @@ function zeichneStreifen(folie) {
       p.textContent = paarung(z.spiel);
       const info = document.createElement('div');
       info.className = 'board-info';
-      info.textContent = [titelVon(z.spiel), modusVonSpiel(z.spiel)].filter(Boolean).join(' · ');
+      // Gruppenname in der Gruppenfarbe wie in Tabellen und Spielplan (seit 1.4.3).
+      const titel = document.createElement('span');
+      titel.textContent = titelVon(z.spiel);
+      const farbe = gruppenFarbe(z.spiel.group_name);
+      if (farbe) titel.style.color = farbe;
+      info.append(titel);
+      const modus = modusVonSpiel(z.spiel);
+      if (modus) info.append(` · ${modus}`);
       k.append(p, info);
     }
     if (z.danach) {

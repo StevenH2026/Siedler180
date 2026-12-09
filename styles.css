@@ -453,3 +453,4 @@ button.klein { width: auto; padding: 5px 8px; font-size: 12px; margin: 0; white-
 .leinwand-warnung { color: #8A2A12; font-weight: 600; margin-top: 8px; }
 .dran-modus { margin: 2px 0 6px; font-weight: 700; color: var(--gruen); }
 .modus-betrieb > summary { font-weight: 700; cursor: pointer; }
+.erg-knoepfe .erg-bestaetigen-admin { background: transparent; border: 1.5px solid #9a5b00; color: #9a5b00; flex: 1 1 100%; }

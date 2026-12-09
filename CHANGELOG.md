@@ -1,5 +1,10 @@
 # Changelog Siedler180
 
+## 1.4.3 · 09.12.2026
+Korrektur nach dem Probeabend 09.12.2026. Braucht die Migration `20261209c_admin_bestaetigt_eigenen_eintrag.sql` (Rückweg in `supabase/rueckweg/`).
+- Admin, der selbst mitspielt: Ein selbst eingetragenes Ergebnis (z. B. vom Handy) lässt sich in der Verwaltung mit „Als Admin bestätigen (Gegner nicht da)“ bestätigen, mit Rückfrage und Prüfsatz. Seit 1.4.2 war das gesperrt; ohne den Gegner blieb das Spiel offen und der K.-o.-Baum ließ sich nicht auslosen. Automatisch bestätigt wird weiterhin nichts.
+- Leinwand: Im Board-Streifen steht der Gruppenname in der Gruppenfarbe wie in Tabellen und Spielplan.
+
 ## 1.4.2 · 09.12.2026
 Verbesserungen nach dem Spielabend 08.12.2026. Braucht die Migrationen `20261209_modus_je_spiel.sql` und `20261209b_mitbringen_nach_anmeldeschluss.sql` (beide am 09.12. eingespielt, Rückwege in `supabase/rueckweg/`).
 - Live-Anzeige zuverlässiger: Die App lädt neu, wenn das Handy aufwacht oder das Netz zurück ist, baut eine abgebrochene Live-Verbindung neu auf und schaut im Spielplan alle 60 Sekunden nach (neu gezeichnet wird nur bei einer Änderung). Die Ranglisten-Seite lädt beim Wiedersichtbarwerden und alle 5 Minuten neu, die Auswahl des Abends bleibt.
