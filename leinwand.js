@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
-import { starteAvatarSchmuck } from './src/avatar.js?v=1';
+import { starteAvatarSchmuck } from './src/avatar.js?v=2';
 import { SPIELMODI, modusVon, modusKurz, finaleAbweichend, koAbweichend, modusFuerSpiel } from './src/spielmodus.js?v=4';
 import { gruppenTabellen, abendPlaetze, rundenStand, finaleUebersicht, ergebnisListe, offeneGleichstaende, bullFuer, istFinale } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange, belegteSpieler } from './src/boards.js?v=1';

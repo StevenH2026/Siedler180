@@ -12,8 +12,15 @@ export function namensTeile(text, hatBild) {
   const t = (text ?? '').trim();
   if (!t) return null;
   if (hatBild(t)) return [{ name: t }];
-  const m = t.match(/^(.+?) – (.+)$/);
-  if (m && (hatBild(m[1]) || hatBild(m[2]))) return [{ name: m[1] }, { text: ' – ' }, { name: m[2] }];
+  // Paarung, auch mit Vorsatz („VF1: “, „Danach: “) und Zusatz in Klammern („(wartet auf …)“), seit 1.4.4.
+  const m = t.match(/^(?:(.+?: ))?(.+?) – (.+?)( \(.+\))?$/);
+  if (m && (hatBild(m[2]) || hatBild(m[3]))) {
+    return [
+      ...(m[1] ? [{ text: m[1] }] : []),
+      { name: m[2] }, { text: ' – ' }, { name: m[3] },
+      ...(m[4] ? [{ text: m[4] }] : []),
+    ];
+  }
   return null;
 }
 

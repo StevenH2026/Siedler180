@@ -12,7 +12,7 @@ html = f"""<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1F4A36">
   <title>Siedler180 · Anleitung</title>
-  <link rel="stylesheet" href="styles.css?v=37">
+  <link rel="stylesheet" href="styles.css?v=38">
 </head>
 <body>
   <main id="app" class="rechtliches anleitung">

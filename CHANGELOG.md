@@ -1,5 +1,10 @@
 # Changelog Siedler180
 
+## 1.4.4 · 09.12.2026
+Korrekturen aus dem Probeabend 09.12.2026 (ohne Datenbankänderung).
+- Gruppentabellen (Verwaltung und Spielplan): gleichmäßig über die Breite verteilt, so viele nebeneinander wie Platz ist. Vorher waren ab Tablet-Breite immer drei Spalten reserviert; mit zwei Gruppen blieb ein Drittel leer und die Tabellen wurden abgeschnitten.
+- Profilbilder auch bei Paarungen mit Vorsatz oder Zusatz, z. B. „VF1: GarNELE – Zorro“ auf der Leinwand oder „Danach: … (wartet auf …)“. Vorher fehlte dort das Bild des ersten Spielers.
+
 ## 1.4.3 · 09.12.2026
 Korrektur nach dem Probeabend 09.12.2026. Braucht die Migration `20261209c_admin_bestaetigt_eigenen_eintrag.sql` (Rückweg in `supabase/rueckweg/`).
 - Admin, der selbst mitspielt: Ein selbst eingetragenes Ergebnis (z. B. vom Handy) lässt sich in der Verwaltung mit „Als Admin bestätigen (Gegner nicht da)“ bestätigen, mit Rückfrage und Prüfsatz. Seit 1.4.2 war das gesperrt; ohne den Gegner blieb das Spiel offen und der K.-o.-Baum ließ sich nicht auslosen. Automatisch bestätigt wird weiterhin nichts.

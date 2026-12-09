@@ -19,3 +19,13 @@ test('Avatar: andere Texte bleiben unberührt', () => {
   assert.equal(namensTeile('Hallo Snowball', hat), null);
   assert.equal(namensTeile('', hat), null);
 });
+
+test('Avatar: Paarung mit Vorsatz und Zusatz (seit 1.4.4)', () => {
+  assert.deepEqual(namensTeile('VF1: Snowball – Eric', hat),
+    [{ text: 'VF1: ' }, { name: 'Snowball' }, { text: ' – ' }, { name: 'Eric' }]);
+  assert.deepEqual(namensTeile('VF1: Eric – Snowball', hat),
+    [{ text: 'VF1: ' }, { name: 'Eric' }, { text: ' – ' }, { name: 'Snowball' }]);
+  assert.deepEqual(namensTeile('Danach: Triple 1 – Eric (wartet auf Eric)', hat),
+    [{ text: 'Danach: ' }, { name: 'Triple 1' }, { text: ' – ' }, { name: 'Eric' }, { text: ' (wartet auf Eric)' }]);
+  assert.equal(namensTeile('VF2: Eric – Bernie', hat), null);
+});
