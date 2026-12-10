@@ -1,5 +1,12 @@
 # Changelog Siedler180
 
+## 1.4.5 · 10.12.2026
+Spieler-Anleitung auf Stand 1.4.4 (ohne Datenbankänderung, ohne Änderung der Programmlogik).
+- Kapitel 4 neu: welche Abläufe es je nach Spielerzahl gibt (eine Gruppe immer, Gruppen + Finalgruppen ab 6, K.-o.-Baum nur bei 7 oder 8 Spielern), K.-o.-Baum mit Freilos bei 7 Spielern, Boards rücken einzeln nach (mit 5-Minuten-Pause). Die Beschreibung fester Runden ist entfernt.
+- Spielmodus in drei Stufen (Vorrunde, K.-o.-Runde, Finale), festgehalten beim Start des Spiels.
+- Mitbringen auch nach dem Anmeldeschluss, bis zum ersten Ergebnis.
+- Platz des Abends mit K.-o.-Baum, Auslosung des Baums erst nach bestätigter Vorrunde, Beamer mit Board-Streifen und Turnierbaum.
+
 ## 1.4.4 · 09.12.2026
 Korrekturen aus dem Probeabend 09.12.2026 (ohne Datenbankänderung).
 - Gruppentabellen (Verwaltung und Spielplan): gleichmäßig über die Breite verteilt, so viele nebeneinander wie Platz ist. Vorher waren ab Tablet-Breite immer drei Spalten reserviert; mit zwei Gruppen blieb ein Drittel leer und die Tabellen wurden abgeschnitten.

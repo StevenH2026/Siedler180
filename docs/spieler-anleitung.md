@@ -37,35 +37,45 @@ Du kannst jederzeit wechseln:
 **3 Boards:** Wir spielen möglichst an 3 Boards, damit jeder öfter dran ist. Wer ein Board mitbringen kann, trägt es bei der Zusage ein.
 
 **Anmeldeschluss** steht in der Terminkarte, in der Regel 48 Stunden vor Beginn. Danach kannst du nur noch absagen, nicht mehr zusagen. Eine Absage nach dem Anmeldeschluss ist möglich, solange noch kein Ergebnis vorliegt. Dann wird neu ausgelost.
+Was du **mitbringst** (Board usw.), kannst du auch nach dem Anmeldeschluss noch angeben oder ändern, bis das erste Ergebnis des Abends vorliegt.
 
 **Kalender:** Über „Meine zugesagten Termine als Kalenderdatei laden“ bekommst du eine .ics-Datei für deinen Kalender.
 
 ## 3. Spielregeln
-- **Spielmodus:** Steht beim Termin. Standard ist **501 Double Out**, je nach Abend auch 301 oder Single Out. Bei Gruppen + Finale kann das Finale in einem anderen Modus laufen als die Vorrunde (z. B. Vorrunde 501 Single Out, Finale 301 Double Out).
+- **Spielmodus:** Steht beim Termin. Standard ist **501 Double Out**, je nach Abend auch 301 oder Single Out. Es gibt bis zu drei Stufen mit eigenem Modus: **Vorrunde**, **K.-o.-Runde** (Viertel-, Halbfinale, Plätze 5 bis 8) und **Finale** (mit Spiel um Platz 3 bzw. Finalgruppen), z. B. Vorrunde 501 Single Out, Finale 301 Double Out.
+  Welcher Modus für dein Spiel gilt, steht im Kasten „Du bist dran“ und bei der Paarung. Er wird beim Start des Spiels festgehalten. Ändert der Admin den Modus während des Abends, gilt das nur für Spiele, die noch nicht gestartet sind.
 - **Best of 3 Legs:** Wer zuerst 2 Legs gewinnt, gewinnt das Match.
 - **Anwurf:** Wer das Match beginnt, wird ausgebullt. Leg 2 beginnt, wer in Leg 1 als Zweiter geworfen hat. Ein Entscheidungsleg wird wieder ausgebullt.
 - **Punkte zählen:** Am Board läuft eine Zähl-App auf dem Handy, **Darteer** oder **Dartsmind**. Beide erkennen jeden Dart per Kamera. Gern vorher kostenlos herunterladen.
 
 ## 4. Auslosung und Spielplan
-Der Admin lost am Spielabend aus. Je nach Anzahl der Spieler und Boards gibt es
-- **eine Gruppe**, in der jeder gegen jeden spielt (bei wenigen Spielern auch mit Hin- und Rückrunde), oder
-- **mehrere Gruppen** und danach ein **Finale**: alle Gruppenersten spielen um die Plätze 1, 2, …, alle Gruppenzweiten um die nächsten Plätze usw.
+Der Admin lost am Spielabend aus. Er wählt den Ablauf so, dass der Abend etwa 60 bis 90 Minuten dauert. Welche Abläufe möglich sind, hängt davon ab, **wie viele Spieler da sind**:
 
-Bei mehreren Gruppen wechseln sich die Gruppen Runde für Runde ab. So hast du Pausen zwischen deinen Spielen und spielst gleich oft an jedem Board.
+| Ablauf | möglich bei |
+|---|---|
+| **Eine Gruppe**, jeder gegen jeden (auch mit Hin- und Rückrunde), kein Finale | immer; bei 3 bis 5 Spielern der einzige Ablauf |
+| **Mehrere Gruppen und danach Finalgruppen** | ab 6 Spielern |
+| **2 Gruppen und danach K.‑o.‑Baum** | nur bei 7 oder 8 Spielern |
+
+**Finalgruppen:** Alle Gruppenersten spielen um die Plätze 1, 2, …, alle Gruppenzweiten um die nächsten Plätze usw.
+
+**K.-o.-Baum:** Nach der Vorrunde (2 Gruppen) folgen Viertelfinale, Halbfinale und Finale. Im Viertelfinale wird über Kreuz gespielt (Erster der einen Gruppe gegen Vierten der anderen usw.). Wer verliert, fliegt nicht raus, sondern spielt weiter: die Verlierer der Halbfinals um **Platz 3**, die Verlierer der Viertelfinals um die **Plätze 5 bis 8**. Bei 7 Spielern hat der Erste der größeren Gruppe ein **Freilos** und steht direkt im Halbfinale. Der Baum wird ausgelost, wenn alle Vorrunden-Spiele bestätigt sind.
+
+**Boards rücken einzeln nach:** Niemand wartet, bis eine ganze Runde fertig ist. Sobald an einem Board ein Ergebnis eingetragen ist, bekommt dieses Board das nächste Spiel: das erste in der ausgelosten Reihenfolge, dessen Spieler gerade nicht an einem anderen Board stehen. Wer gerade erst fertig geworden ist (in den letzten 5 Minuten), bekommt eine kurze Pause, wenn ein anderes Spiel möglich ist. Die Auslosung legt also nur die Reihenfolge fest, nicht die Uhrzeit.
 
 Bei dem Termin findest du **Dein Spielplan**:
-- **Deine Paarungen** mit Runde und **Board**. Die Boards im Keller sind nummeriert.
-- **Das Finale**, wenn es ausgelost ist. Es steht oben und ist hervorgehoben.
+- **Deine Paarungen** mit dem **Board**, an dem gespielt wird. Die Boards im Keller sind nummeriert. Dein Name ist fett und unterstrichen, deine Spiele sind hellgrün hinterlegt.
+- **Finale bzw. K.-o.-Baum**, wenn sie ausgelost sind.
 - **Andere Gruppen anzeigen**, falls du die übrigen Gruppen sehen willst.
 
-Hast du in einer Runde kein Spiel, pausierst du. Am Beamer siehst du, welche Runde gerade läuft und wer als Nächstes dran ist.
+Am Beamer steht oben für jedes Board, wer gerade spielt und wer danach dran ist.
 
 **Wenn du dran bist:** Sobald ein Board für dein Spiel frei ist, erscheint oben in deinem Spielplan der Kasten **„Du bist dran: Board X gegen …“**. Dort steht auch, in welchem Modus gespielt wird.
 
 1. Geh zum Board und tippe **„Spiel an Board X starten“**. Erst dann einwerfen (9 Darts pro Spieler) und ausbullen. So wissen wir, wie lange ein Spiel das Board belegt.
 2. Danach die Zähl-App starten und spielen.
 3. Hat dein Gegner schon getippt, steht dort **„Du spielst: Board X“**. Dann musst du nichts tun.
-4. Siehst du den Kasten nicht, obwohl am Beamer dein Spiel angezeigt wird: Seite einmal neu laden.
+4. Siehst du den Kasten nicht, obwohl am Beamer dein Spiel angezeigt wird: Seite einmal neu laden. Am Handy die App ganz schließen und neu öffnen.
 
 ## 5. Ergebnisse eintragen und bestätigen
 1. **Direkt nach dem Spiel** trägt **einer von euch beiden** das Ergebnis ein: im Spielplan bei eurem Spiel erst den **Sieger** antippen, dann **2:0** oder **2:1**. Die App zeigt den Satz „… gewinnt 2:0 gegen …“, mit **Eintragen** speichern.
@@ -77,13 +87,14 @@ Hast du in einer Runde kein Spiel, pausierst du. Am Beamer siehst du, welche Run
 4. Bestätigte Ergebnisse kann nur noch der Admin ändern.
 
 Ein Spiel gilt erst als fertig, wenn das Ergebnis bestätigt ist. Bis dahin steht es am Beamer als „(unbestätigt)“.
-Das Finale kann erst ausgelost werden, wenn alle Spiele der Vorrunde bestätigt sind.
+Finale bzw. K.-o.-Baum können erst ausgelost werden, wenn alle Spiele der Vorrunde bestätigt sind. Im K.-o.-Baum rücken Sieger und Verlierer nach der Bestätigung automatisch ins nächste Spiel.
 
-**Wird es zu spät**, kann der Admin den Abend **vorzeitig beenden**. Gewertet werden dann nur die komplett gespielten Runden; offene Paarungen fallen weg, ein Finale gibt es dann nicht mehr.
+**Wird es zu spät**, kann der Admin den Abend **vorzeitig beenden**. Gewertet werden dann nur die komplett gespielten Runden des Spielplans; offene Paarungen fallen weg, Finale oder K.-o.-Baum gibt es dann nicht mehr.
 
 ## 6. Dein Platz und die Ranglisten
 - **Dein Platz heute:** Sind alle Spiele des Abends bestätigt, siehst du im Spielplan oben deinen Platz, zum Beispiel „Dein Platz heute: 3 von 7“.
-  - Mit Finale bestimmt das **Finale** den Platz (die Gruppe der Gruppenersten spielt um Platz 1 usw.).
+  - Mit Finalgruppen bestimmt das **Finale** den Platz (die Gruppe der Gruppenersten spielt um Platz 1 usw.).
+  - Mit K.-o.-Baum bestimmt der **Baum** den Platz: Finale (1 und 2), Spiel um Platz 3, Spiele um die Plätze 5 bis 8.
   - Mit nur einer Gruppe zählt der **Platz in der Gruppentabelle**.
 - **Gleichstand in einer Gruppe** wird so entschieden:
   1. mehr gewonnene Legs,
@@ -97,7 +108,7 @@ Das Finale kann erst ausgelost werden, wenn alle Spiele der Vorrunde bestätigt 
 Mit **Zurück zum Start** kommst du wieder auf die Startseite.
 
 ## 7. Beamer (Leinwand)
-Der Admin zeigt am Abend auf dem Beamer: die laufende Runde mit Boards und die nächste Runde, die Gruppentabellen, den Weg ins Finale, am Ende alle Ergebnisse, die Platzierung des Abends und die Gesamtrangliste. Am Abend selbst stehen dort alle Teilnehmer mit Namen und Profilbild, damit jeder sieht, wo er spielt. Du musst dafür nichts tun.
+Der Admin zeigt am Abend auf dem Beamer: oben fest für jedes Board, wer gerade spielt und wer danach dran ist, dazu die Warteschlange, die Gruppentabellen, den Weg ins Finale bzw. den K.-o.-Baum, am Ende alle Ergebnisse, die Platzierung des Abends und die Gesamtrangliste. Am Abend selbst stehen dort alle Teilnehmer mit Namen und Profilbild, damit jeder sieht, wo er spielt. Du musst dafür nichts tun.
 
 ## 8. Fragen oder Probleme
 - Die Anmeldung schlägt fehl oder der Code kommt nicht an: den Admin ansprechen.

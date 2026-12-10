@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { abendPlaetze } from './src/abend.js?v=10';
-import { APP_VERSION } from './src/version.js?v=29';
+import { APP_VERSION } from './src/version.js?v=30';
 import { starteAvatarSchmuck } from './src/avatar.js?v=2';
 
 // Gleiche Sitzung wie in der App: das Fenster teilt den Speicher mit dem Hauptfenster.
