@@ -32,6 +32,10 @@ Du kannst jederzeit wechseln:
 - **Abgesagt**: du fehlst.
 - **Mitbringen angeben**: wenn du zugesagt bist, kannst du zusätzlich angeben, was du mitbringst. Du spielst trotzdem mit.
 
+**Freiwillig:** Die Teilnahme ist freiwillig. Die Termine sind Vorschläge und kein Muss: Wer Zeit und Lust hat, kommt.
+
+**Mindestens 4:** Ein Abend findet nur statt, wenn mindestens 4 Spieler zugesagt haben. Sind es weniger, wird er abgesagt, auch kurzfristig am Spieltag.
+
 **Mehrere Termine zur Auswahl:** Stehen mehrere Termine zur Wahl (z. B. Mittwoch, Freitag, Samstag), sag bei **allen** zu, die dir passen. Gespielt wird der Termin mit den meisten Zusagen, die anderen werden abgesagt.
 
 **3 Boards:** Wir spielen möglichst an 3 Boards, damit jeder öfter dran ist. Wer ein Board mitbringen kann, trägt es bei der Zusage ein.
@@ -45,15 +49,15 @@ Was du **mitbringst** (Board usw.), kannst du auch nach dem Anmeldeschluss noch 
 - **Spielmodus:** Steht beim Termin. Standard ist **501 Double Out**, je nach Abend auch 301 oder Single Out. Es gibt bis zu drei Stufen mit eigenem Modus: **Vorrunde**, **K.-o.-Runde** (Viertel-, Halbfinale, Plätze 5 bis 8) und **Finale** (mit Spiel um Platz 3 bzw. Finalgruppen), z. B. Vorrunde 501 Single Out, Finale 301 Double Out.
   Welcher Modus für dein Spiel gilt, steht im Kasten „Du bist dran“ und bei der Paarung. Er wird beim Start des Spiels festgehalten. Ändert der Admin den Modus während des Abends, gilt das nur für Spiele, die noch nicht gestartet sind.
 - **Best of 3 Legs:** Wer zuerst 2 Legs gewinnt, gewinnt das Match.
-- **Anwurf:** Wer das Match beginnt, wird ausgebullt. Leg 2 beginnt, wer in Leg 1 als Zweiter geworfen hat. Ein Entscheidungsleg wird wieder ausgebullt.
-- **Punkte zählen:** Am Board läuft eine Zähl-App auf dem Handy, **Darteer** oder **Dartsmind**. Beide erkennen jeden Dart per Kamera. Gern vorher kostenlos herunterladen.
+- **Anwurf:** Vor dem Match wird ausgebullt. Wer gewinnt, beginnt Leg 1, danach wechselt der Anwurf jedes Leg: Leg 2 beginnt der andere, ein Leg 3 wieder der Sieger des Ausbullens. Ein Entscheidungsleg wird nicht neu ausgebullt (so wird auch international gespielt). Die Zähl-App Darteer kann das Ausbullen gleich mit erfassen.
+- **Punkte zählen:** Am Board läuft eine Zähl-App auf dem Handy, **Darteer** oder **Dartsmind**. Beide erkennen jeden Dart per Kamera. Gern vorher kostenlos herunterladen. Zwei Handys mit Darteer liegen am Abend bereit.
 
 ## 4. Auslosung und Spielplan
 Der Admin lost am Spielabend aus. Er wählt den Ablauf so, dass der Abend etwa 60 bis 90 Minuten dauert. Welche Abläufe möglich sind, hängt davon ab, **wie viele Spieler da sind**:
 
 | Ablauf | möglich bei |
 |---|---|
-| **Eine Gruppe**, jeder gegen jeden (auch mit Hin- und Rückrunde), kein Finale | immer; bei 3 bis 5 Spielern der einzige Ablauf |
+| **Eine Gruppe**, jeder gegen jeden (auch mit Hin- und Rückrunde), kein Finale | immer; bei 4 oder 5 Spielern der einzige Ablauf |
 | **Mehrere Gruppen und danach Finalgruppen** | ab 6 Spielern |
 | **2 Gruppen und danach K.‑o.‑Baum** | nur bei 7 oder 8 Spielern |
 
@@ -119,4 +123,5 @@ Der Admin zeigt am Abend auf dem Beamer: oben fest für jedes Board, wer gerade 
 - In den Ranglisten erscheinst du nur mit deiner Zustimmung (siehe Abschnitt 1). Am Spielabend selbst stehen alle Teilnehmer mit Namen am Beamer.
 - Die Auslosung macht der Admin am Spielabend, nicht automatisch.
 - Du kannst dich jederzeit mit „Abgesagt“ abmelden, bis das erste Ergebnis vorliegt.
+- **Getränke** werden an der Theke auf der Strichliste notiert und einmal im Monat abgerechnet, am letzten Spielabend des Monats: bar oder mit Karte. Wer an dem Abend fehlt, zahlt beim nächsten Mal oder überweist an den Verein.
 - **Impressum und Datenschutz** findest du unten auf der Startseite.

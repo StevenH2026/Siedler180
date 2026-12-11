@@ -1,5 +1,13 @@
 # Changelog Siedler180
 
+## 1.4.6 · 11.12.2026
+Spieler-Anleitung: neue Anwurfregel, Termine und Getränke (ohne Datenbankänderung, ohne Änderung der Programmlogik).
+- Wer das Ausbullen gewinnt, beginnt Leg 1 und ein eventuelles Leg 3; Leg 2 beginnt der andere. Ein Entscheidungsleg wird nicht mehr neu ausgebullt.
+- Hinweis: Die Zähl-App Darteer kann das Ausbullen mit erfassen.
+- Termine: Teilnahme freiwillig, Termine sind Vorschläge; ein Abend findet nur ab 4 Zusagen statt (sonst Absage, auch kurzfristig). Tabelle der Abläufe: eine Gruppe als einziger Ablauf bei 4 oder 5 Spielern (vorher 3 bis 5).
+- Spielregeln: zwei Handys mit Darteer liegen am Abend bereit.
+- Gut zu wissen: Getränke werden monatlich am letzten Spielabend des Monats abgerechnet (bar oder Karte; wer fehlt, zahlt beim nächsten Mal oder überweist an den Verein).
+
 ## 1.4.5 · 10.12.2026
 Spieler-Anleitung auf Stand 1.4.4 (ohne Datenbankänderung, ohne Änderung der Programmlogik).
 - Kapitel 4 neu: welche Abläufe es je nach Spielerzahl gibt (eine Gruppe immer, Gruppen + Finalgruppen ab 6, K.-o.-Baum nur bei 7 oder 8 Spielern), K.-o.-Baum mit Freilos bei 7 Spielern, Boards rücken einzeln nach (mit 5-Minuten-Pause). Die Beschreibung fester Runden ist entfernt.
