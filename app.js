@@ -9,11 +9,12 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=33';
+import { APP_VERSION } from './src/version.js?v=34';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
 import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=1';
 import { fehlerText, zeitlimit } from './src/netz.js?v=1';
 import { getraenkeSeiten } from './getraenke.js?v=1';
+import { spielstaerkeAbschnitt } from './spielstaerke.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -2977,8 +2978,11 @@ function quoteText(gewonnen, verloren) {
   return gespielt > 0 ? `${Math.round((gewonnen / gespielt) * 100)} %` : '–';
 }
 
+const zeichneSpielstaerke = spielstaerkeAbschnitt({ supabase, userId: () => userId, fehlerText, zeitlimit });
+
 async function zeichneArchiv() {
-  const { abende, spiele, bull } = await ladeAbende();
+  // Die Spielstärke (seit 1.7.0) darf das Archiv nicht aufhalten: Sie meldet Fehler im eigenen Abschnitt.
+  const [{ abende, spiele, bull }, staerke] = await Promise.all([ladeAbende(), zeichneSpielstaerke()]);
   const zeilen = [];
   let summeGew = 0;
   let summeVerl = 0;
@@ -3034,7 +3038,7 @@ async function zeichneArchiv() {
   const summe = document.createElement('p');
   summe.className = 'hinweis';
   summe.textContent = `${zeilen.length === 1 ? '1 Abend' : `${zeilen.length} Abende`}, insgesamt ${summeGew} von ${summeGew + summeVerl} Legs gewonnen · Quote ${quoteText(summeGew, summeVerl)}.`;
-  liste.replaceChildren(wrap, summe);
+  liste.replaceChildren(wrap, summe, staerke);
 }
 
 // ---------- Schnellzugriff auf der Startseite ----------
@@ -3067,12 +3071,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=62', 'siedler180-leinwand');
+  window.open('leinwand.html?v=63', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=61', 'siedler180-rangliste');
+  window.open('rangliste.html?v=62', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

@@ -1,5 +1,13 @@
 # Changelog Siedler180
 
+## 1.7.0 · 17.12.2026
+Spielstärke in „Mein Archiv“. Braucht die Migration `20261219_spielstaerke.sql` (Rückweg in `supabase/rueckweg/`), vor dem Livegang einspielen.
+- Jeder Spieler sieht für sich eine Zahl, die die Stärke der Gegner berücksichtigt: aktueller Wert, Veränderung am letzten Abend, Verlauf je Spiel und Tabelle je Abend.
+- Regeln: Start bei 1000; die ersten 10 Spiele zählen stärker (Faktor 40, danach 24); 2:0 zählt 1,25-fach; Vorrunde, K.-o.-Runde und Finale zählen gleich; Pausen ändern nichts; bei vorzeitig beendeten Abenden zählen die gewerteten Spiele.
+- Erklärung ohne Formeln mit Beispiel direkt auf der Seite und in der Spieler-Anleitung (Kapitel 6). Unter 15 Spielen steht ein Hinweis, dass die Zahl noch wacklig ist.
+- Abschalten: Jeder kann die Spielstärke für sich ab- und wieder einschalten, gilt auf allen Geräten. Abgeschaltet wird für ihn nichts berechnet, seine Gegner rechnen gegen ihn mit 1000.
+- Der Wert wird bei jedem Aufruf neu berechnet und nicht gespeichert. Datenschutzerklärung ergänzt.
+
 ## 1.6.0 · 17.12.2026
 „Theke“ und „Getränke-Kasse“. Braucht die Migration `20261218_getraenke.sql` (Rückweg in `supabase/rueckweg/`, löscht auch alle Getränkedaten), vor dem Livegang einspielen.
 - Testbetrieb: Zuerst sehen die Seite nur Admins und das Testkonto. Der Admin schaltet sie in der Kasse für alle frei.

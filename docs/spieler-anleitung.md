@@ -107,6 +107,14 @@ Finale bzw. K.-o.-Baum können erst ausgelost werden, wenn alle Spiele der Vorru
   3. direkter Vergleich (dieselben Kriterien, nur die Spiele der Gleichstehenden),
   4. hilft das nicht (zum Beispiel drei Spieler, die sich gegenseitig geschlagen haben), wird **ausgebullt**. Steffen trägt die Reihenfolge in der App ein.
 - **Mein Archiv:** Über **Mein Archiv** auf der Startseite siehst du deine gewerteten Abende mit Platz, Legs (gewonnen:verloren), Spielen und **Quote**. Die Quote ist der Anteil der gewonnenen Legs: 4 von 5 Legs gewonnen sind 80 %. Unter der Tabelle steht die Quote über alle Abende. Diese Seite siehst nur du. Die Quote hängt auch davon ab, gegen wen du gespielt hast.
+- **Spielstärke:** Unten in **Mein Archiv** steht eine Zahl, die zeigt, wie du dich entwickelst. Anders als die Quote berücksichtigt sie, **gegen wen** du gespielt hast.
+  - Alle starten bei **1000**. Gewinnst du, steigt die Zahl, verlierst du, sinkt sie.
+  - Ein Sieg gegen einen **Stärkeren** bringt viel, gegen einen Schwächeren wenig. Eine Niederlage gegen einen Stärkeren kostet dafür nur wenig.
+  - Ein **2:0** bewegt die Zahl etwas mehr als ein 2:1.
+  - In deinen **ersten 10 Spielen** springt sie stärker, damit sie schnell zu dir passt. Aussagekräftig wird sie ab etwa 15 Spielen.
+  - Jedes Spiel zählt gleich, egal ob Vorrunde oder Finale. Wenn du pausierst, bleibt die Zahl stehen.
+  - Beispiel: Du stehst bei 1000, hast noch keine 10 Spiele und gewinnst 2:1. Gegen jemanden mit 1200 bekommst du 30 Punkte, gegen jemanden mit 800 nur 10.
+  - Die Zahl siehst **nur du**. Willst du sie nicht, tippe auf **Spielstärke abschalten**: Dann wird für dich nichts mehr berechnet. Du kannst sie jederzeit wieder einschalten, dann ist sie sofort vollständig da.
 - **Platzierung des Abends:** Über **Ranglisten** auf der Startseite siehst du die Platzierung aller Spieler eines Abends. Wer der Rangliste nicht zugestimmt hat, steht dort als „ohne Freigabe“.
 - **Gesamtrangliste:** Alle gewerteten Abende der letzten 12 Monate. Gezählt werden gewonnene Legs, dann verlorene Legs. Du erscheinst dort mit Zustimmung, sobald du an mindestens 4 gewerteten Abenden gespielt hast.
 

@@ -521,3 +521,23 @@ button.klein { width: auto; padding: 5px 8px; font-size: 12px; margin: 0; white-
 .preis-form button { padding: 9px; font-size: 14px; }
 .preis-form.inaktiv input { opacity: .5; }
 .archiv-tabelle tr.summe td { font-weight: 700; border-top: 2px solid var(--gruen); }
+
+/* Spielstärke (seit 1.7.0) */
+#archiv-liste { display: flex; flex-direction: column; gap: 10px; }
+.staerke p { margin: 0; font-size: 14px; }
+.staerke .staerke-wert { font-size: 40px; font-weight: 800; line-height: 1; color: var(--gruen); }
+.staerke .staerke-vorlaeufig { background: #fff7d6; border: 1px solid #e3cf7a; border-radius: 8px; padding: .5em .75em; }
+.staerke-bild { width: 100%; height: auto; display: block; }
+.staerke-bild text { font-size: 11px; fill: #4A5A52; }
+.staerke-bild .start { stroke: #8a948e; stroke-dasharray: 4 4; }
+.staerke-bild .abend { stroke: #E4E0D6; }
+.staerke-bild polyline { fill: none; stroke: #8a948e; stroke-width: 1.5; }
+.staerke-bild circle { stroke-width: 2; }
+.staerke-bild .sieg, .punkt.sieg { fill: #2c6b45; stroke: #2c6b45; background: #2c6b45; border-color: #2c6b45; }
+.staerke-bild .niederlage, .punkt.niederlage { fill: #ffffff; stroke: #b3401f; background: #ffffff; border-color: #b3401f; }
+.punkt { display: inline-block; width: 10px; height: 10px; border: 2px solid; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.staerke-erklaerung { display: block; }
+.staerke-erklaerung summary { font-weight: 600; cursor: pointer; padding: .3em 0; }
+.staerke-erklaerung ul { margin: .3em 0 .8em; padding-left: 1.2em; font-size: 14px; line-height: 1.45; }
+.staerke-erklaerung li { margin-bottom: .35em; }
+.staerke-erklaerung p { margin: .5em 0; line-height: 1.45; }
