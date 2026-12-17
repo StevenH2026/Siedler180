@@ -1,5 +1,11 @@
 # Changelog Siedler180
 
+## 1.8.0 · 17.12.2026
+Seite „Spieler“ für Admins. Braucht die Migration `20261220_spieler.sql` (nur Funktionen, Rückweg in `supabase/rueckweg/`), vor dem Livegang einspielen.
+- Alle Konten mit Spielername, Zustimmung zur Rangliste, letzter Teilnahme, E-Mail-Adresse und offenen Getränken.
+- Erinnerung an die Löschfristen der Datenschutzerklärung: Konten 24 Monate nach der letzten Teilnahme, Ergebnisse 12 Monate nach Ende des Kalenderjahres. Fälliges steht am Knopf auf der Startseite und oben auf der Seite.
+- Gelöscht wird nur vom Admin in zwei Schritten: erst eine vollständige Sicherung speichern (am PC wählt man den Ordner, die App liest die Datei zur Kontrolle zurück), dann Name bzw. Jahr eintippen. Ohne Sicherung bleibt das Löschen gesperrt; sie gilt 30 Minuten für mehrere Löschungen. Admin-Konten und Konten mit Ergebnissen oder offenen Getränken sind geschützt, Ergebnisse vor Ablauf der Frist ebenfalls.
+
 ## 1.7.0 · 17.12.2026
 Spielstärke in „Mein Archiv“. Braucht die Migration `20261219_spielstaerke.sql` (Rückweg in `supabase/rueckweg/`), vor dem Livegang einspielen.
 - Jeder Spieler sieht für sich eine Zahl, die die Stärke der Gegner berücksichtigt: aktueller Wert, Veränderung am letzten Abend, Verlauf je Spiel und Tabelle je Abend.

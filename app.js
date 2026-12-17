@@ -9,12 +9,13 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=34';
+import { APP_VERSION } from './src/version.js?v=35';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
 import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=1';
 import { fehlerText, zeitlimit } from './src/netz.js?v=1';
 import { getraenkeSeiten } from './getraenke.js?v=1';
 import { spielstaerkeAbschnitt } from './spielstaerke.js?v=1';
+import { anzahlFaellig, spielerSeite } from './spieler.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -2566,7 +2567,8 @@ async function route() {
   const termine = hash === '#termine';
   const archiv = hash === '#archiv';
   const getraenke = hash === '#getraenke' || (hash === '#kasse' && adminModus);
-  const startseite = !plan && !termine && !archiv && !getraenke;
+  const spieler = hash === '#spieler' && adminModus;
+  const startseite = !plan && !termine && !archiv && !getraenke && !spieler;
 
   $('profile').hidden = !startseite;
   $('profil').hidden = !startseite;
@@ -2574,6 +2576,7 @@ async function route() {
   $('abende').hidden = !termine;
   $('archiv').hidden = !archiv;
   $('getraenke').hidden = !getraenke;
+  $('spieler').hidden = !spieler;
   $('plan').hidden = !plan;
 
   if (plan) {
@@ -2582,6 +2585,12 @@ async function route() {
     await zeichneAbende();
   } else if (archiv) {
     await zeichneArchiv();
+  } else if (spieler) {
+    try {
+      await spielerListe.zeichne();
+    } catch (e) {
+      $('spieler-status').textContent = fehlerText(e);
+    }
   } else if (getraenke) {
     const kasse = hash === '#kasse';
     $('getraenke-titel').textContent = kasse ? 'Getränke-Kasse' : 'Theke';
@@ -2597,6 +2606,17 @@ async function route() {
     }
   }
 }
+
+// ---------- Spieler (Admin, seit 1.8.0) ----------
+const spielerListe = spielerSeite({
+  supabase, inhalt: $('spieler-inhalt'), fehlerText, zeitlimit,
+  melde: (text) => { $('spieler-status').textContent = text; },
+  // Fällige Löschungen stehen schon am Knopf auf der Startseite.
+  beiAenderung: (d) => {
+    const n = anzahlFaellig(d);
+    $('nav-spieler').textContent = n > 0 ? `Spieler (${n} Löschung${n === 1 ? '' : 'en'} fällig)` : 'Spieler';
+  },
+});
 
 // ---------- Getränke (seit 1.6.0) ----------
 const getraenkeSeite = getraenkeSeiten({
@@ -3058,6 +3078,12 @@ $('termine-zurueck').addEventListener('click', () => {
 });
 $('nav-getraenke').addEventListener('click', () => { window.location.hash = 'getraenke'; });
 $('nav-kasse').addEventListener('click', () => { window.location.hash = 'kasse'; });
+$('nav-spieler').addEventListener('click', () => { window.location.hash = 'spieler'; });
+$('spieler-zurueck').addEventListener('click', () => {
+  $('spieler-status').textContent = '';
+  history.pushState('', document.title, window.location.pathname + window.location.search);
+  route().catch(() => {});
+});
 $('getraenke-zurueck').addEventListener('click', () => {
   getraenkeAdresse = '';
   history.pushState('', document.title, window.location.pathname + window.location.search);
@@ -3071,12 +3097,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=63', 'siedler180-leinwand');
+  window.open('leinwand.html?v=64', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=62', 'siedler180-rangliste');
+  window.open('rangliste.html?v=63', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
@@ -3199,6 +3225,8 @@ async function aktualisiereOberflaeche(session) {
     adminModus = await istAdmin();
     $('admin-hinweis').hidden = !adminModus;
     pruefeGetraenke().catch(() => {});
+    $('nav-spieler').hidden = !adminModus;
+    if (adminModus) spielerListe.lade().catch(() => {});
     await route();
     starteLiveAktualisierung();
   } catch (e) {

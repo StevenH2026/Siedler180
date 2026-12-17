@@ -7,7 +7,7 @@
   <title>Siedler180 · Spielabende</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
   <main id="app">
@@ -44,6 +44,7 @@
       <button id="nav-archiv" type="button" class="sekundaer">Mein Archiv</button>
       <button id="nav-getraenke" type="button" class="sekundaer" hidden>Theke</button>
       <button id="nav-kasse" type="button" class="sekundaer" hidden>Getränke-Kasse</button>
+      <button id="nav-spieler" type="button" class="sekundaer" hidden>Spieler</button>
       <button id="leinwand-knopf" type="button" class="sekundaer">Leinwand</button>
       <button id="nav-profil" type="button" class="sekundaer">Profil und Spielername</button>
       <a id="nav-anleitung" class="knopf-link sekundaer" href="anleitung.html">Anleitung</a>
@@ -131,6 +132,13 @@
       <div id="getraenke-inhalt"></div>
     </section>
 
+    <section id="spieler" hidden>
+      <button id="spieler-zurueck" type="button" class="sekundaer">Zurück zum Start</button>
+      <h2>Spieler</h2>
+      <p id="spieler-status" class="plan-status" role="status"></p>
+      <div id="spieler-inhalt"></div>
+    </section>
+
     <section id="plan" hidden>
       <button id="plan-zurueck" type="button" class="sekundaer">Zurück zum Start</button>
       <h2 id="plan-titel"></h2>
@@ -144,6 +152,6 @@
     <p id="version" class="hinweis"></p>
     <p class="hinweis rechtliches-link"><a href="anleitung.html">Anleitung</a> · <a href="datenschutz.html#impressum">Impressum</a> · <a href="datenschutz.html#datenschutz">Datenschutz</a></p>
   </main>
-  <script type="module" src="app.js?v=90"></script>
+  <script type="module" src="app.js?v=91"></script>
 </body>
 </html>

@@ -541,3 +541,26 @@ button.klein { width: auto; padding: 5px 8px; font-size: 12px; margin: 0; white-
 .staerke-erklaerung ul { margin: .3em 0 .8em; padding-left: 1.2em; font-size: 14px; line-height: 1.45; }
 .staerke-erklaerung li { margin-bottom: .35em; }
 .staerke-erklaerung p { margin: .5em 0; line-height: 1.45; }
+
+/* Spieler (Admin, seit 1.8.0) */
+#spieler, #spieler-inhalt { display: flex; flex-direction: column; gap: 12px; }
+.spieler-konto { border-top: 1px solid #E4E0D6; padding: 8px 0; }
+.spieler-konto summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.spieler-konto summary::-webkit-details-marker { display: none; }
+.spieler-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.spieler-kopf .hinweis { white-space: nowrap; }
+.spieler-kopf strong::before { content: "▸ "; color: #8a948e; }
+.spieler-konto[open] .spieler-kopf strong::before { content: "▾ "; }
+.spieler-marken { display: flex; flex-wrap: wrap; gap: 6px; }
+.spieler-konto > p { margin-top: 6px; overflow-wrap: anywhere; }
+.spieler-konto > button, .spieler-jahr > button { margin-top: 8px; }
+.spieler-jahr { border-top: 1px solid #E4E0D6; padding: 8px 0; }
+.spieler-jahr p { margin: 0; }
+button.gefahr { border-color: #b3401f; color: #b3401f; }
+.spieler-marken .badge { margin: 0; padding: 2px 9px; font-size: 12px; }
+.loesch-kasten { border: 2px solid #b3401f; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.loesch-schritt { display: flex; flex-direction: column; gap: 6px; }
+.loesch-haken { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; overflow-wrap: anywhere; }
+.loesch-haken input { width: 22px; height: 22px; flex: none; padding: 0; }
+button.gefahr-voll { background: #b3401f; color: #fff; }
+button.gefahr-voll:disabled { opacity: .4; cursor: default; }
