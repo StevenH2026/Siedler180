@@ -1,5 +1,15 @@
 # Changelog Siedler180
 
+## 1.6.0 · 17.12.2026
+„Theke“ und „Getränke-Kasse“. Braucht die Migration `20261218_getraenke.sql` (Rückweg in `supabase/rueckweg/`, löscht auch alle Getränkedaten), vor dem Livegang einspielen.
+- Testbetrieb: Zuerst sehen die Seite nur Admins und das Testkonto. Der Admin schaltet sie in der Kasse für alle frei.
+- Spieler: Getränk mit „+1“ buchen (am Spielabend, ab 3 Stunden vor Beginn), mit „−1“ am selben Abend zurücknehmen, offener Betrag, Bezahltes mit Datum und Zahlart. Getränke für die Begleitung bucht der Spieler bei sich mit. Nach einem Funkloch noch einmal tippen zählt nicht doppelt.
+- Kasse (Admin): offene Beträge, Zahlung vermerken (bar, Karte, Überweisung) und zurücknehmen, Übersicht je Abend (Abgleich mit der Strichliste) und je Monat, nachtragen, Buchung löschen, Kassensumme je Tag und Zahlart, Preisliste.
+- Eine Zahlung begleicht immer den ganzen offenen Betrag. Der Preis wird bei der Buchung festgehalten.
+- Bezahltes wird 12 Monate nach der Abrechnung automatisch gelöscht.
+- Datenschutzerklärung: Getränke ergänzt, Abschnitt 6 „Dienstleister und Übermittlung in Drittländer“ neu (vom Vorstand genehmigt).
+- Spieler-Anleitung: Kapitel 8 „Theke (Getränke)“.
+
 ## 1.5.0 · 17.12.2026
 Leinwand übersichtlicher (Anlass: Spielabend 15.12.2026). Ohne Datenbankänderung.
 - Neue Ansicht „Automatisch“, ab jetzt Standard: in der Vorrunde Spielplan und alle Gruppen auf einer Seite, nach der Auslosung nur noch Finalgruppen bzw. Turnierbaum, am Ende Platzierung und alle Ergebnisse, nach dem Werten dazu die Gesamtrangliste. Sie schaltet von selbst um. Eine früher gemerkte Ansicht wird einmalig auf „Automatisch“ gesetzt, die Wechselzeit bleibt.

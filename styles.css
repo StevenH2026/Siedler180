@@ -494,3 +494,30 @@ button.klein { width: auto; padding: 5px 8px; font-size: 12px; margin: 0; white-
   .leinwand .finalgruppen, .leinwand .finalgruppen.viele, .leinwand .finalgruppen.hoch { grid-template-columns: minmax(0, 1fr); }
   .leinwand h1, .leinwand #folie-titel { font-size: 20px; }
 }
+
+/* Getränke (seit 1.6.0) */
+#getraenke, #getraenke-inhalt { display: flex; flex-direction: column; gap: 12px; }
+.getraenke-betrag { font-size: 34px; font-weight: 800; margin: 0; color: var(--gruen); }
+.getraenke-test { border: 2px solid #e3cf7a; }
+.getraenk-zeile { display: grid; grid-template-columns: 1fr 56px 34px 64px; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #E4E0D6; }
+.getraenk-info { display: flex; flex-direction: column; min-width: 0; }
+.getraenk-knopf { padding: 0; height: 52px; font-size: 18px; }
+.getraenk-knopf:disabled { opacity: .35; cursor: default; }
+.getraenk-zahl { text-align: center; font-size: 20px; color: #8a948e; }
+.getraenk-zahl.aktiv { color: var(--text); font-weight: 800; }
+.getraenke-heute { font-weight: 700; margin: 4px 0 0; text-align: right; }
+.getraenke-posten { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; }
+.getraenke-posten strong:last-child { white-space: nowrap; }
+.getraenke-posten button.klein { flex: none; }
+.getraenke-zahlung summary, .getraenke-abschnitt > summary { font-weight: 600; cursor: pointer; padding: .3em 0; }
+.getraenke-abschnitt > summary { font-size: 16px; font-weight: 700; }
+.kasse-spieler { border-top: 1px solid #E4E0D6; padding: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.kasse-arten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kasse-arten button { padding: 10px 4px; font-size: 14px; }
+#getraenke label { display: flex; flex-direction: column; gap: 4px; }
+#getraenke select { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #C9D1CC; border-radius: 12px; background: #fff; }
+.preis-form { display: grid; grid-template-columns: 1fr 112px; gap: 6px; border-top: 1px solid #E4E0D6; padding: 8px 0; }
+.preis-form input { padding: 10px; }
+.preis-form button { padding: 9px; font-size: 14px; }
+.preis-form.inaktiv input { opacity: .5; }
+.archiv-tabelle tr.summe td { font-weight: 700; border-top: 2px solid var(--gruen); }

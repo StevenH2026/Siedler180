@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1F4A36">
   <title>Siedler180 · Impressum und Datenschutz</title>
-  <link rel="stylesheet" href="styles.css?v=38">
+  <link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
   <main id="app" class="rechtliches">
@@ -32,7 +32,7 @@
     </p>
 
     <h2>2. Worum es geht</h2>
-    <p>Siedler180 ist die Web-App für die Darts-Abende des Vereins im Siedlerkeller: Anmeldung zu den Abenden, Auslosung, Ergebnisse und, wenn du zustimmst, Rangliste.</p>
+    <p>Siedler180 ist die Web-App für die Darts-Abende des Vereins im Siedlerkeller: Anmeldung zu den Abenden, Auslosung, Ergebnisse, Abrechnung der Getränke und, wenn du zustimmst, Rangliste.</p>
 
     <h2>3. Welche Daten wir verarbeiten</h2>
     <ul>
@@ -41,6 +41,10 @@
       <li><strong>Zustimmung zur Rangliste:</strong> ob du zugestimmt hast und wann.</li>
       <li><strong>Teilnahme:</strong> Zu- oder Absage je Spielabend mit Zeitpunkt, freiwillige Angabe, welches Equipment du mitbringst.</li>
       <li><strong>Spielbetrieb:</strong> Gruppen, Paarungen, Board, Ergebnisse (Legs), wer ein Ergebnis eingetragen und wer es bestätigt hat, jeweils mit Uhrzeit. Die Uhrzeiten nutzen wir, um die Dauer künftiger Abende besser zu planen.</li>
+      <li>
+        <strong>Getränke:</strong> welche Getränke du an einem Spielabend genommen hast (Getränk, Anzahl, Preis zum Zeitpunkt der Buchung, Spielabend, Uhrzeit, wer die Buchung eingetragen hat), dein offener Betrag sowie deine Zahlungen (Betrag, Datum, Zahlart bar, Karte oder Überweisung). Kartendaten speichert die App nicht.<br>
+        In der App werden deine Getränke nur unter deinem Spielernamen gebucht, nicht unter deinem Klarnamen. Anonym sind die Daten trotzdem nicht: Dein Spielername gehört zu deinem Konto (E-Mail-Adresse, ggf. Telefonnummer), und die Administratoren können ihn dir zuordnen. Zahlst du mit Karte oder per Überweisung, entstehen außerhalb der App zusätzlich Zahlungsdaten bei deiner Bank, der Bank des Vereins bzw. dem Anbieter des Kartenlesegeräts (zum Beispiel Name, Kontoverbindung, Kartendaten). Diese Daten speichert die App nicht.
+      </li>
       <li><strong>Technische Daten:</strong> Beim Aufruf der App werden IP-Adresse und Zeitpunkt beim Webhosting und beim Datenbankdienst technisch bedingt protokolliert.</li>
     </ul>
     <p>Die App setzt keine Tracking- oder Werbe-Cookies und nutzt keine Analyse-Dienste. Dein Gerät speichert nur technisch notwendige Daten (Anmelde-Sitzung, Zwischenspeicher der App, ausgeblendete Abende).</p>
@@ -48,6 +52,7 @@
     <h2>4. Zwecke und Rechtsgrundlagen</h2>
     <ul>
       <li>Konto, Anmeldung, Teilnahme, Auslosung und Ergebnisse: Durchführung der Darts-Abende als Vereinsangebot (Art. 6 Abs. 1 lit. b DSGVO) und berechtigtes Interesse an der Organisation des Spielbetriebs (Art. 6 Abs. 1 lit. f DSGVO).</li>
+      <li>Getränke: Abrechnung der Getränke, die du im Siedlerkeller vom Verein beziehst (Art. 6 Abs. 1 lit. b DSGVO), und berechtigtes Interesse des Vereins an einer nachvollziehbaren Kassenführung (Art. 6 Abs. 1 lit. f DSGVO).</li>
       <li>Profilbild: deine Einwilligung durch das Hochladen (Art. 6 Abs. 1 lit. a DSGVO); Widerruf durch Entfernen des Bildes.</li>
       <li>Rangliste: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit unter „Profil und Spielername“ zurücknehmen; dann erscheinst du in keiner Rangliste mehr.</li>
       <li>Technische Protokolle: sicherer und stabiler Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</li>
@@ -59,21 +64,33 @@
       <li>In den Ranglisten erscheinst du nur mit Zustimmung. Ohne Zustimmung stehst du in der Platzierung eines Abends als „ohne Freigabe“ (ohne Bild) und fehlst in der Gesamtrangliste.</li>
       <li>Am Spielabend zeigt der Verein im Siedlerkeller Spielplan, Gruppen, Ergebnisse und Platzierung des Abends mit den Spielernamen und Profilbildern aller Teilnehmer auf einer Leinwand. Ohne diese Anzeige lässt sich der Abend nicht organisieren. Die Leinwand ist nur für Administratoren abrufbar, nicht öffentlich.</li>
       <li>Deine E-Mail-Adresse sehen nur du selbst und die Administratoren.</li>
+      <li>Deine Getränke, deinen offenen Betrag und deine Zahlungen siehst nur du selbst und die Administratoren. Mitspieler sehen sie nicht, auf der Leinwand werden sie nie angezeigt.</li>
       <li>Administrator ist der Vorsitzende des Vereins.</li>
     </ul>
 
-    <h2>6. Dienstleister</h2>
-    <ul>
-      <li>Hosting der App: GitHub Pages (GitHub Inc., USA). Beim Aufruf wird deine IP-Adresse an GitHub übermittelt.</li>
-      <li>Datenbank und Anmeldung: Supabase (Server in Frankfurt am Main; Anbieter Supabase Inc., USA).</li>
-      <li>Versand der Anmelde-E-Mails: Brevo (Brevo GmbH, Berlin).</li>
-    </ul>
+    <h2>6. Dienstleister und Übermittlung in Drittländer</h2>
+    <p>Für den Betrieb der App setzen wir drei Dienstleister ein.</p>
+    <p>
+      <strong>Datenbank und Anmeldung: Supabase</strong><br>
+      Vertragspartner ist die Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapur 049513. Supabase speichert alle Daten der App (Konto, Profil, Teilnahmen, Ergebnisse, Getränke) auf Servern in Frankfurt am Main und verarbeitet sie in unserem Auftrag. Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.<br>
+      Für Support und Betrieb kann Supabase im Einzelfall aus Singapur und den USA (Supabase, Inc.) auf die Daten zugreifen. Diese Übermittlungen sind durch die Standardvertragsklauseln der EU-Kommission abgesichert (Art. 46 Abs. 2 lit. c DSGVO), die Teil des Vertrags zur Auftragsverarbeitung sind.
+    </p>
+    <p>
+      <strong>Versand der Anmelde-E-Mails: Brevo</strong><br>
+      Brevo GmbH, Köpenicker Str. 126, 10179 Berlin. Brevo erhält deine E-Mail-Adresse, um dir den Anmeldecode zu schicken, und verarbeitet sie in unserem Auftrag. Mit Brevo besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Die Server stehen in Frankreich, Deutschland und Belgien. Einzelne Unterauftragnehmer von Brevo (etwa für die Netzwerk-Absicherung und den Kundendienst) sitzen in den USA; diese Übermittlungen sind durch das EU-US Data Privacy Framework (Art. 45 DSGVO) und Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) abgesichert.
+    </p>
+    <p>
+      <strong>Bereitstellung der App: GitHub Pages</strong><br>
+      Die Seiten der App liegen bei GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf überträgt dein Browser technisch bedingt deine IP-Adresse, Uhrzeit und Browserangaben an GitHub. GitHub verarbeitet diese Daten in eigener Verantwortung, um die Seiten auszuliefern und den Dienst abzusichern; Daten aus der Datenbank der App erhält GitHub nicht.<br>
+      Rechtsgrundlage ist unser berechtigtes Interesse an einer zuverlässigen und kostenlosen Bereitstellung der App (Art. 6 Abs. 1 lit. f DSGVO). GitHub ist nach dem EU-US Data Privacy Framework zertifiziert; die Übermittlung in die USA stützt sich auf den Angemessenheitsbeschluss der EU-Kommission vom 10.07.2023 (Art. 45 DSGVO). Weitere Informationen: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">GitHub-Datenschutzerklärung</a>.
+    </p>
 
     <h2>7. Speicherdauer</h2>
     <ul>
       <li>Profilbild: bis du es entfernst oder dein Konto gelöscht wird.</li>
       <li>Konto und Teilnahmedaten: bis du dein Konto löschen lässt, spätestens 24 Monate nach deiner letzten Teilnahme.</li>
       <li>Ergebnisse: bis 12 Monate nach Ende des Kalenderjahres, in dem der Abend stattfand. In der Rangliste nur, solange deine Zustimmung besteht.</li>
+      <li>Getränke: Einzelbuchungen und Zahlungen bis 12 Monate nach der Abrechnung des jeweiligen Monats. Für die Vereinskasse wird nur die Summe je Abrechnungsabend festgehalten, ohne Namen.</li>
       <li>Datensicherungen (Export rund um die Spielabende): werden nach 6 Monaten gelöscht.</li>
       <li>Technische Protokolle: nach den Fristen der jeweiligen Anbieter.</li>
     </ul>
@@ -92,7 +109,7 @@
     <h2>9. Pflichtangaben</h2>
     <p>E-Mail-Adresse und Spielername brauchen wir, damit du mitspielen kannst. Profilbild, Equipment-Angaben und die Rangliste sind freiwillig.</p>
 
-    <p class="hinweis">Stand: 02.12.2026 (Profilbild ergänzt)</p>
+    <p class="hinweis">Stand: 17.12.2026 (Getränkeabrechnung, Dienstleister und Drittlandübermittlung ergänzt)</p>
   </main>
 </body>
 </html>

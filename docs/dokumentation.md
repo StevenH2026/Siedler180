@@ -16,6 +16,7 @@ Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es di
 | `styles.css` | Gemeinsame Gestaltung, Leinwand-Design ab Klasse `.leinwand` |
 | `rangliste.html`, `rangliste.js` | Ranglisten in eigenem Fenster |
 | `leinwand.html`, `leinwand.js` | Beamer-Anzeige, braucht die Admin-Anmeldung im selben Browser |
+| `getraenke.js` | „Theke“ und „Getränke-Kasse“ innerhalb der Hauptseite (seit 1.6.0) |
 | `src/version.js` | Versionsanzeige aller Seiten |
 
 ## Module in `src/`
@@ -30,6 +31,7 @@ Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es di
 | `stand.js` | Fingerabdruck des gezeichneten Abends: Erkennt verpasste Änderungen, wenn die Live-Verbindung ausfällt (seit 1.4.7) |
 | `netz.js` | Zeitlimit für Anfragen und deutsche Fehlertexte (seit 1.4.7) |
 | `folien.js` | Welche Seiten die Leinwand je Phase und Ansicht zeigt (seit 1.5.0) |
+| `getraenke.js` | Beträge, Summen, Gruppierung der Getränkebuchungen (seit 1.6.0) |
 | `ics.js` | Kalenderdatei (.ics) für zugesagte Termine |
 | `planning.js` | Prüfung der Monatsabdeckung, noch nicht eingebunden |
 
@@ -50,6 +52,7 @@ Wichtige Funktionen:
 - `set_match_result()`, `confirm_match_result()`: Ergebnis eintragen und bestätigen
 - `absage_nach_ergebnis_sperren()` (Trigger): Absage nicht mehr möglich, sobald ein Ergebnis vorliegt
 - `termin_anlegen(datum, beginn, ort, boards)`: Abend anlegen, nur Admin
+- Getränke (seit 1.6.0): Tabellen `getraenke`, `getraenk_buchungen`, `getraenk_zahlungen`, `getraenke_einstellung`; Spieler lesen nur eigene Zeilen. Schreiben nur über `getraenk_buchen`, `getraenk_stornieren`, `getraenk_nachtragen`, `getraenke_abrechnen`, `getraenke_zahlung_zuruecknehmen`. Bezahltes löscht ein Trigger auf `keepalive_heartbeat` 12 Monate nach der Abrechnung.
 - `leinwand_setzen(abend)`: markiert einen Abend für die Leinwand, nur Admin
 - `leinwand_daten()`: öffentlich lesbar, liefert nur Ergebnisse und Aliase des markierten Abends
 

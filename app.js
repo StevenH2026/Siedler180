@@ -9,10 +9,11 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=32';
+import { APP_VERSION } from './src/version.js?v=33';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
 import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=1';
 import { fehlerText, zeitlimit } from './src/netz.js?v=1';
+import { getraenkeSeiten } from './getraenke.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -1393,6 +1394,14 @@ async function zeichnePlan(abendId, ansicht = 'plan', reiter = null) {
     });
     liste.append(zurVerwaltung);
   }
+  if (getraenkeFrei) {
+    const g = document.createElement('button');
+    g.type = 'button';
+    g.className = 'sekundaer';
+    g.textContent = 'Theke';
+    g.addEventListener('click', () => { window.location.hash = 'getraenke'; });
+    liste.append(g);
+  }
   liste.append(zeichneSpielerPlan(eigene));
 }
 
@@ -2555,13 +2564,15 @@ async function route() {
   const plan = hash.match(/^#(plan|verwaltung|ergebnisse)\/([^/]+)(?:\/([a-z]+))?$/);
   const termine = hash === '#termine';
   const archiv = hash === '#archiv';
-  const startseite = !plan && !termine && !archiv;
+  const getraenke = hash === '#getraenke' || (hash === '#kasse' && adminModus);
+  const startseite = !plan && !termine && !archiv && !getraenke;
 
   $('profile').hidden = !startseite;
   $('profil').hidden = !startseite;
   $('start-nav').hidden = !startseite;
   $('abende').hidden = !termine;
   $('archiv').hidden = !archiv;
+  $('getraenke').hidden = !getraenke;
   $('plan').hidden = !plan;
 
   if (plan) {
@@ -2570,7 +2581,35 @@ async function route() {
     await zeichneAbende();
   } else if (archiv) {
     await zeichneArchiv();
+  } else if (getraenke) {
+    const kasse = hash === '#kasse';
+    $('getraenke-titel').textContent = kasse ? 'Getränke-Kasse' : 'Theke';
+    if (getraenkeAdresse !== hash) {
+      getraenkeAdresse = hash;
+      $('getraenke-inhalt').replaceChildren();
+      getraenkeSeite.leereMeldung();
+    }
+    try {
+      await getraenkeSeite.zeichne(kasse ? 'kasse' : 'mein');
+    } catch (e) {
+      $('getraenke-status').textContent = fehlerText(e);
+    }
   }
+}
+
+// ---------- Getränke (seit 1.6.0) ----------
+const getraenkeSeite = getraenkeSeiten({
+  supabase, userId: () => userId, istAdmin: () => adminModus, inhalt: $('getraenke-inhalt'), status: $('getraenke-status'),
+});
+let getraenkeAdresse = '';
+let getraenkeFrei = false;
+
+// Knöpfe nur zeigen, wenn die Seite für dieses Konto freigeschaltet ist.
+async function pruefeGetraenke() {
+  const { data } = await supabase.rpc('getraenke_status').abortSignal(zeitlimit());
+  getraenkeFrei = data?.frei === true;
+  $('nav-getraenke').hidden = !getraenkeFrei;
+  $('nav-kasse').hidden = !(getraenkeFrei && adminModus);
 }
 
 // Änderungen anderer Spieler live übernehmen (Supabase Realtime, RLS gilt weiterhin).
@@ -2600,7 +2639,8 @@ function neuZeichnen() {
       neuZeichnen();
       return;
     }
-    if (userId) route().catch(() => {});
+    // Die Kasse hat Eingabefelder und hängt nicht an diesen Tabellen: nicht mitten im Tippen neu zeichnen.
+    if (userId && window.location.hash !== '#kasse') route().catch(() => {});
   }, 300);
 }
 
@@ -3012,6 +3052,14 @@ $('termine-zurueck').addEventListener('click', () => {
   history.pushState('', document.title, window.location.pathname + window.location.search);
   route().catch(() => {});
 });
+$('nav-getraenke').addEventListener('click', () => { window.location.hash = 'getraenke'; });
+$('nav-kasse').addEventListener('click', () => { window.location.hash = 'kasse'; });
+$('getraenke-zurueck').addEventListener('click', () => {
+  getraenkeAdresse = '';
+  history.pushState('', document.title, window.location.pathname + window.location.search);
+  route().catch(() => {});
+  pruefeGetraenke().catch(() => {});
+});
 $('nav-profil').addEventListener('click', () => {
   $('profil').open = true;
   $('profil').scrollIntoView({ behavior: 'smooth' });
@@ -3019,12 +3067,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=61', 'siedler180-leinwand');
+  window.open('leinwand.html?v=62', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=60', 'siedler180-rangliste');
+  window.open('rangliste.html?v=61', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------
@@ -3146,6 +3194,7 @@ async function aktualisiereOberflaeche(session) {
     ladeAvatare().catch(() => {});
     adminModus = await istAdmin();
     $('admin-hinweis').hidden = !adminModus;
+    pruefeGetraenke().catch(() => {});
     await route();
     starteLiveAktualisierung();
   } catch (e) {

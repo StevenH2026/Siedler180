@@ -115,7 +115,17 @@ Mit **Zurück zum Start** kommst du wieder auf die Startseite.
 ## 7. Beamer (Leinwand)
 Der Admin zeigt am Abend auf dem Beamer: oben fest für jedes Board, wer gerade spielt und wer danach dran ist, dazu passend zur Phase: in der **Vorrunde** die Warteschlange und die Gruppentabellen, danach die **Finalgruppen** oder den **K.-o.-Baum**, am Ende die Platzierung des Abends, alle Ergebnisse und die Gesamtrangliste. Am Abend selbst stehen dort alle Teilnehmer mit Namen und Profilbild, damit jeder sieht, wo er spielt. Du musst dafür nichts tun.
 
-## 8. Fragen oder Probleme
+## 8. Theke (Getränke)
+Getränke werden einmal im Monat abgerechnet, am letzten Spielabend des Monats: bar oder mit Karte. Wer an dem Abend fehlt, zahlt beim nächsten Mal oder überweist an den Verein.
+
+Sobald die Seite freigeschaltet ist, steht auf der Startseite und in deinem Spielplan der Knopf **Theke**:
+1. Am Spielabend (ab 3 Stunden vor Beginn) beim Getränk auf **+1** tippen. Jeder Tipp ist ein Getränk.
+2. Vertippt? **−1** nimmt deine letzte Buchung dieses Getränks zurück, aber nur am selben Abend.
+3. Oben siehst du, was bis zur nächsten Abrechnung **offen** ist, darunter, was du schon bezahlt hast.
+
+Getränke für deine **Begleitung** buchst du bei dir mit. Deine Getränke sehen nur du und der Admin. Anfangs läuft die **Strichliste** im Keller zum Abgleich weiter: Bitte dort auch notieren, bis wir etwas anderes ansagen.
+
+## 9. Fragen oder Probleme
 - Die Anmeldung schlägt fehl oder der Code kommt nicht an: den Admin ansprechen.
 - Ein Ergebnis ist falsch eingetragen: dem Admin Bescheid geben. Er kann es korrigieren.
 - Die Seite zeigt eine alte Version: am Handy oder Rechner neu laden, am PC Strg+F5. Die Versionsnummer steht unten auf der Startseite.
@@ -124,5 +134,4 @@ Der Admin zeigt am Abend auf dem Beamer: oben fest für jedes Board, wer gerade 
 - In den Ranglisten erscheinst du nur mit deiner Zustimmung (siehe Abschnitt 1). Am Spielabend selbst stehen alle Teilnehmer mit Namen am Beamer.
 - Die Auslosung macht der Admin am Spielabend, nicht automatisch.
 - Du kannst dich jederzeit mit „Abgesagt“ abmelden, bis das erste Ergebnis vorliegt.
-- **Getränke** werden an der Theke auf der Strichliste notiert und einmal im Monat abgerechnet, am letzten Spielabend des Monats: bar oder mit Karte. Wer an dem Abend fehlt, zahlt beim nächsten Mal oder überweist an den Verein.
 - **Impressum und Datenschutz** findest du unten auf der Startseite.
