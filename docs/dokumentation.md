@@ -15,7 +15,7 @@ Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es di
 | `index.html`, `app.js` | Hauptseite: Anmeldung, Startseite, Termine, Spielplan, Verwaltung |
 | `styles.css` | Gemeinsame Gestaltung, Leinwand-Design ab Klasse `.leinwand` |
 | `rangliste.html`, `rangliste.js` | Ranglisten in eigenem Fenster |
-| `leinwand.html`, `leinwand.js` | Beamer-Anzeige ohne Anmeldung |
+| `leinwand.html`, `leinwand.js` | Beamer-Anzeige, braucht die Admin-Anmeldung im selben Browser |
 | `src/version.js` | Versionsanzeige aller Seiten |
 
 ## Module in `src/`
@@ -29,6 +29,7 @@ Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es di
 | `ko.js` | K.-o.-Baum für 7–8 Spieler: Aufbau, Folgespiele, Platzierung (seit 1.4.0) |
 | `stand.js` | Fingerabdruck des gezeichneten Abends: Erkennt verpasste Änderungen, wenn die Live-Verbindung ausfällt (seit 1.4.7) |
 | `netz.js` | Zeitlimit für Anfragen und deutsche Fehlertexte (seit 1.4.7) |
+| `folien.js` | Welche Seiten die Leinwand je Phase und Ansicht zeigt (seit 1.5.0) |
 | `ics.js` | Kalenderdatei (.ics) für zugesagte Termine |
 | `planning.js` | Prüfung der Monatsabdeckung, noch nicht eingebunden |
 

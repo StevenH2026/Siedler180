@@ -1,5 +1,15 @@
 # Changelog Siedler180
 
+## 1.5.0 · 17.12.2026
+Leinwand übersichtlicher (Anlass: Spielabend 15.12.2026). Ohne Datenbankänderung.
+- Neue Ansicht „Automatisch“, ab jetzt Standard: in der Vorrunde Spielplan und alle Gruppen auf einer Seite, nach der Auslosung nur noch Finalgruppen bzw. Turnierbaum, am Ende Platzierung und alle Ergebnisse, nach dem Werten dazu die Gesamtrangliste. Sie schaltet von selbst um. Eine früher gemerkte Ansicht wird einmalig auf „Automatisch“ gesetzt, die Wechselzeit bleibt.
+- Feste Ansichten: nur Spielplan, nur Vorrunde, nur Finale, nur Turnierbaum. Sie bleiben stehen, bis eine andere gewählt wird. Passt die Wahl nicht zum Abend, erscheint ein Hinweis.
+- Die bisherigen Durchläufe bleiben auswählbar.
+- Finale mit Finalgruppen: neue Seite mit einer Karte je Finalgruppe (Stand, Paarungen, Board).
+- Turnierbaum nach der Auslosung über die ganze Breite, ohne die Vorrundentabellen daneben.
+- Alles passt ohne Scrollen ins Bild: schmalerer Kopf, Größen nach Bildhöhe, notfalls wird der Inhalt verkleinert. Vorher war bei vielen Spielern der untere Teil abgeschnitten.
+- Die Namen unter „Danach“ im Board-Streifen sind jetzt gut lesbar (vorher viel zu klein) und stehen in jedem Feld in einer eigenen Zeile.
+
 ## 1.4.7 · 17.12.2026
 Verbesserungen nach dem Spielabend 15.12.2026. Braucht die Migration `20261217_zeitmessung.sql` (Rückweg in `supabase/rueckweg/`), vor dem Livegang einspielen.
 - Bestätigen: Nach „Stimmt – bestätigen“ lädt die App den Spielplan neu. Bisher wurde die Terminliste geladen, der Knopf blieb stehen, bis die Live-Verbindung griff. Dasselbe gilt fürs Eintragen und Zurücksetzen.

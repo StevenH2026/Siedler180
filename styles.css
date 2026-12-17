@@ -451,3 +451,46 @@ button.klein { width: auto; padding: 5px 8px; font-size: 12px; margin: 0; white-
 .dran-modus { margin: 2px 0 6px; font-weight: 700; color: var(--gruen); }
 .modus-betrieb > summary { font-weight: 700; cursor: pointer; }
 .erg-knoepfe .erg-bestaetigen-admin { background: transparent; border: 1.5px solid #9a5b00; color: #9a5b00; flex: 1 1 100%; }
+
+/* Leinwand 1.5.0: Kopf in zwei schmalen Zeilen, Größen nach Bildhöhe, damit alles ohne Scrollen passt. */
+.leinwand { padding: 1.6vh 2.5vw; font-size: clamp(14px, min(2.2vw, 3.1vh), 60px); }
+.leinwand h1 { font-size: 3.2vh; line-height: 1.2; }
+.leinwand .leinwand-logo { height: 5.5vh; padding: .5vh .8vw; }
+.leinwand .bedienleiste { margin: .4vh 0 0; align-items: center; }
+.leinwand #fortschritt { margin-left: auto; font-size: 2vh; }
+.leinwand #folie-titel { font-size: 3.6vh; margin: 1.2vh 0 .8vh; line-height: 1.2; }
+.leinwand #hinweis:empty { display: none; }
+.leinwand .gross { font-size: 1.4em; color: #ffffff; }
+.leinwand .board-danach .paarung { font-size: 2.6vh; margin: 0; }
+/* Paarung immer in eigener Zeile unter „Danach“, damit alle Board-Felder gleich aussehen. */
+.leinwand .board-danach .board-label, .leinwand .board-danach .paarung { width: 100%; }
+.leinwand .board-danach { row-gap: 0; }
+.leinwand .gruppen-alle h3 { font-size: 3vh; }
+.leinwand .gruppen-alle table { font-size: 2.9vh; }
+/* Finalgruppen als Karten */
+.leinwand .finalgruppen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4vh 1.5vw; }
+.leinwand .finalgruppen.viele { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.leinwand .finalgruppen.hoch { grid-template-columns: repeat(auto-fit, minmax(22vw, 1fr)); }
+.leinwand .finalgruppe { background: #163b2b; border: 2px solid #24503c; border-radius: 12px; padding: .8vh 1.2vw 1vh; min-width: 0; }
+.leinwand .finalgruppe h3 { margin: 0 0 .1em; font-size: 2.9vh; }
+.leinwand .finalgruppe table { font-size: 2.6vh; margin: 0; }
+.leinwand .finalgruppe th, .leinwand .finalgruppe td { padding: .08em .4em; line-height: 1.22; }
+.leinwand .finalgruppe th { font-size: .8em; }
+.leinwand .finalgruppe td:last-child, .leinwand .finalgruppe th:last-child { text-align: right; white-space: nowrap; }
+.leinwand .finalspiel { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; font-size: 2.3vh; line-height: 1.25; color: #cfe6d8; padding: .25em .4em 0; }
+.leinwand .finalspiel .paarung { font-size: 1em; font-weight: 400; margin: 0; }
+.leinwand .finalspiel strong { white-space: nowrap; }
+.leinwand .finalspiel.am-board, .leinwand .finalspiel.am-board .paarung { color: #f2c94c; font-weight: 700; }
+.leinwand .finalspiel .wartet { color: #a9c4b4; font-weight: 400; }
+.leinwand .finalgruppe .avatar, .leinwand .ko-leinwand .avatar { width: 1.15em; height: 1.15em; }
+.leinwand .spielplan-leinwand .avatar { width: 1.2em; height: 1.2em; }
+.leinwand .finalspiel .avatar { display: none; } /* Bild steht schon in der Tabelle darüber */
+/* Turnierbaum über die ganze Breite */
+.leinwand .ko-leinwand.breit { grid-template-columns: minmax(0, 1fr); }
+.leinwand .ko-leinwand.breit .ko-spiel { padding: .35vh 1vw; }
+.leinwand .ko-leinwand.breit .ko-titel { font-size: 1.9vh; }
+.leinwand .ko-leinwand.breit .ko-zeile { font-size: 2.5vh; line-height: 1.2; }
+@media (max-width: 800px) {
+  .leinwand .finalgruppen, .leinwand .finalgruppen.viele, .leinwand .finalgruppen.hoch { grid-template-columns: minmax(0, 1fr); }
+  .leinwand h1, .leinwand #folie-titel { font-size: 20px; }
+}

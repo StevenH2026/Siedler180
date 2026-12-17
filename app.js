@@ -9,7 +9,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=31';
+import { APP_VERSION } from './src/version.js?v=32';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
 import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=1';
 import { fehlerText, zeitlimit } from './src/netz.js?v=1';
@@ -3019,12 +3019,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=60', 'siedler180-leinwand');
+  window.open('leinwand.html?v=61', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=59', 'siedler180-rangliste');
+  window.open('rangliste.html?v=60', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

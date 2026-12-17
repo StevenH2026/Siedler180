@@ -113,7 +113,7 @@ Finale bzw. K.-o.-Baum können erst ausgelost werden, wenn alle Spiele der Vorru
 Mit **Zurück zum Start** kommst du wieder auf die Startseite.
 
 ## 7. Beamer (Leinwand)
-Der Admin zeigt am Abend auf dem Beamer: oben fest für jedes Board, wer gerade spielt und wer danach dran ist, dazu die Warteschlange, die Gruppentabellen, den Weg ins Finale bzw. den K.-o.-Baum, am Ende alle Ergebnisse, die Platzierung des Abends und die Gesamtrangliste. Am Abend selbst stehen dort alle Teilnehmer mit Namen und Profilbild, damit jeder sieht, wo er spielt. Du musst dafür nichts tun.
+Der Admin zeigt am Abend auf dem Beamer: oben fest für jedes Board, wer gerade spielt und wer danach dran ist, dazu passend zur Phase: in der **Vorrunde** die Warteschlange und die Gruppentabellen, danach die **Finalgruppen** oder den **K.-o.-Baum**, am Ende die Platzierung des Abends, alle Ergebnisse und die Gesamtrangliste. Am Abend selbst stehen dort alle Teilnehmer mit Namen und Profilbild, damit jeder sieht, wo er spielt. Du musst dafür nichts tun.
 
 ## 8. Fragen oder Probleme
 - Die Anmeldung schlägt fehl oder der Code kommt nicht an: den Admin ansprechen.

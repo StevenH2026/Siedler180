@@ -3,8 +3,9 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { starteAvatarSchmuck } from './src/avatar.js?v=2';
 import { SPIELMODI, modusVon, modusKurz, finaleAbweichend, koAbweichend, modusFuerSpiel } from './src/spielmodus.js?v=5';
-import { gruppenTabellen, abendPlaetze, rundenStand, finaleUebersicht, ergebnisListe, offeneGleichstaende, bullFuer, istFinale } from './src/abend.js?v=10';
+import { gruppenTabellen, abendPlaetze, finaleUebersicht, offeneGleichstaende, bullFuer, istFinale } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange, belegteSpieler } from './src/boards.js?v=1';
+import { ANSICHTEN, PRO_SEITE, folienPlan } from './src/folien.js?v=1';
 import { istKo, koBaum, koKurz, koSeite, koSpalten, koDoppelOut, quelleText } from './src/ko.js?v=1';
 
 // Leinwand: zeigt den vom Admin markierten Abend, solange er läuft (nicht gewertet, nicht abgesagt,
@@ -13,9 +14,11 @@ import { istKo, koBaum, koKurz, koSeite, koSpalten, koDoppelOut, quelleText } fr
 // die Wahl wird im Browser dieses Geräts gemerkt.
 const AKTUALISIEREN_SEKUNDEN = 8;
 const SCHLUESSEL = 'siedler180-leinwand';
-const STANDARD = { ansicht: 'durchlauf', sek: 12 };
+// Seit 1.5.0 ist „Automatisch“ Standard. Die Wahl aus älteren Versionen gilt nicht mehr (nur die Wechselzeit),
+// sonst bliebe auf dem Beamer-PC die alte Ansicht stehen.
+const EINSTELLUNG_STAND = 2;
+const STANDARD = { ansicht: 'automatik', sek: 12 };
 const ERLAUBTE_SEKUNDEN = [8, 12, 20, 30, 60];
-const PRO_SEITE = 15; // Zeilen je Folie bei Listen (Platzierung, Ergebnisse, Gesamtrangliste)
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -37,10 +40,9 @@ let abschluss = null;
 function leseEinstellung() {
   try {
     const gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null');
-    if (gespeichert
-      && ['durchlauf', 'seite'].includes(gespeichert.ansicht)
-      && ERLAUBTE_SEKUNDEN.includes(Number(gespeichert.sek))) {
-      return { ansicht: gespeichert.ansicht, sek: Number(gespeichert.sek) };
+    if (gespeichert && ERLAUBTE_SEKUNDEN.includes(Number(gespeichert.sek))) {
+      const gueltig = gespeichert.stand === EINSTELLUNG_STAND && Object.hasOwn(ANSICHTEN, gespeichert.ansicht);
+      return { ansicht: gueltig ? gespeichert.ansicht : STANDARD.ansicht, sek: Number(gespeichert.sek) };
     }
   } catch { /* Speicher nicht verfügbar: Standard nehmen */ }
   return { ...STANDARD };
@@ -48,7 +50,7 @@ function leseEinstellung() {
 
 function speichereEinstellung() {
   try {
-    localStorage.setItem(SCHLUESSEL, JSON.stringify(einstellung));
+    localStorage.setItem(SCHLUESSEL, JSON.stringify({ ...einstellung, stand: EINSTELLUNG_STAND }));
   } catch { /* nicht gespeicherte Wahl ist nicht schlimm */ }
 }
 
@@ -118,64 +120,18 @@ function gruppenTabelle(g) {
 }
 
 function baueFolien() {
-  if (abschluss) {
-    folien = [...ranglisteSeiten(), ...ergebnisSeiten(), ...gesamtSeiten()];
-    return;
-  }
-  if (!abendDaten) {
-    folien = [];
-    return;
-  }
-  const ranglisteFolie = ranglisteSeiten();
-  const spielplanFolie = { titel: 'Spielplan', typ: 'spielplan' };
-  // Finalübersicht nur, wenn es ein Finale geben kann (mindestens zwei Vorrundengruppen).
-  // Im K.-o.-Modus (seit 1.4.0) stattdessen der Turnierbaum.
-  const koModus = abendDaten.turniermodus === 'ko' || spiele.some((s) => istKo(s.group_name));
-  const finaleFolie = gruppen.length < 2 ? []
-    : koModus ? [{ titel: 'Turnierbaum', typ: 'ko' }] : [{ titel: 'Weg ins Finale', typ: 'finale' }];
-  // Am Ende des Abends (alle Spiele bestätigt): statt des Spielplans alle Ergebnisse, seitenweise.
-  const amEnde = rundenStand(spiele).alleBestaetigt
-    && !(gruppen.length >= 2 && !spiele.some((s) => istFinale(s.group_name)))
-    && offeneGleichstaende(spiele, bull).length === 0;
-  const ergebnisFolien = amEnde ? ergebnisSeiten() : [];
-  const start = amEnde ? [] : [spielplanFolie];
-  if (spiele.length === 0) {
-    folien = [];
-  } else if (einstellung.ansicht === 'seite') {
-    folien = [...start, { titel: 'Gruppen', typ: 'alle' }, ...finaleFolie, ...ergebnisFolien, ...ranglisteFolie];
-  } else {
-    folien = [
-      ...start,
-      ...gruppen.map((g) => ({ titel: g.gruppe, typ: 'gruppe', daten: g })),
-      ...finaleFolie,
-      ...ergebnisFolien,
-      ...ranglisteFolie,
-    ];
-  }
-}
-
-// Listen seitenweise: höchstens PRO_SEITE Zeilen je Folie.
-function seiten(titel, typ, anzahl) {
-  const n = Math.max(1, Math.ceil(anzahl / PRO_SEITE));
-  return Array.from({ length: n }, (_, i) => ({ titel: n > 1 ? `${titel} (${i + 1}/${n})` : titel, typ, seite: i }));
-}
-
-function ranglisteSeiten() {
-  return seiten('Platzierung des Abends', 'rangliste', abendPlaetze(spiele, bull).zeilen.length);
-}
-
-function gesamtSeiten() {
-  return seiten('Gesamtrangliste', 'gesamt', abschluss?.gesamt?.ergebnis.ranking.length ?? 0);
-}
-
-function ergebnisSeiten() {
-  const liste = ergebnisListe(spiele);
-  const seiten = Math.ceil(liste.length / PRO_SEITE);
-  return Array.from({ length: seiten }, (_, i) => ({
-    titel: seiten > 1 ? `Alle Ergebnisse (${i + 1}/${seiten})` : 'Alle Ergebnisse',
-    typ: 'ergebnisse',
-    daten: liste.slice(i * PRO_SEITE, (i + 1) * PRO_SEITE),
-  }));
+  const vorher = folien.map((f) => f.titel).join('|');
+  folien = abendDaten ? folienPlan({
+    ansicht: einstellung.ansicht,
+    spiele,
+    bull,
+    turniermodus: abendDaten.turniermodus,
+    beendet: Boolean(abschluss),
+    gesamtAnzahl: abschluss?.gesamt?.ergebnis.ranking.length ?? 0,
+  }) : [];
+  // Neue Phase (z. B. Finale ausgelost): vorne anfangen. Während „Abend beendet“ nur Seiten ergänzen.
+  if (!abschluss && folien.map((f) => f.titel).join('|') !== vorher) index = 0;
+  $('wechsel').disabled = folien.length < 2;
 }
 
 function legquoteText(q) {
@@ -373,7 +329,7 @@ function spielplanAnsicht() {
 }
 
 // K.-o.-Modus (seit 1.4.0): links die Vorrundengruppen, rechts der Turnierbaum (vor der Auslosung: Vorschau).
-function koAnsicht() {
+function koAnsicht(breit = false) {
   const raster = document.createElement('div');
   raster.className = 'finale-leinwand ko-leinwand';
   const links = document.createElement('section');
@@ -446,7 +402,8 @@ function koAnsicht() {
       rechts.append(Object.assign(document.createElement('h4'), { textContent: p.titel }), reihe);
     }
   }
-  raster.append(links, rechts);
+  if (breit) raster.classList.add('breit');
+  raster.append(...(breit ? [rechts] : [links, rechts]));
   return raster;
 }
 
@@ -503,7 +460,75 @@ function finaleAnsicht() {
   return raster;
 }
 
+// Finale mit Finalgruppen (seit 1.5.0): je Finalgruppe eine Karte mit Stand und Paarungen, ohne Vorrunde daneben.
+function finalgruppenAnsicht() {
+  const u = finaleUebersicht(spiele, bull);
+  const hülle = document.createElement('div');
+  if (u.finalgruppen.length === 0) {
+    hülle.append(absatz('Die Finalgruppen stehen fest, sobald jede Gruppe Ergebnisse hat.', 'gross'));
+    return hülle;
+  }
+  if (!u.finaleAusgelost) {
+    hülle.append(absatz(u.vorrundeFertig
+      ? 'Das Finale wird gleich ausgelost. So sind die Finalgruppen besetzt:'
+      : 'Die Vorrunde läuft noch. So wären die Finalgruppen im Moment besetzt:', 'hinweis'));
+  }
+  const raster = document.createElement('div');
+  raster.className = `finalgruppen ${u.finalgruppen.length > 4 ? 'viele' : u.finalgruppen.some((f) => f.spieler.length > 3) ? 'hoch' : ''}`;
+  for (const f of u.finalgruppen) {
+    const karte = document.createElement('section');
+    karte.className = 'finalgruppe';
+    const titel = document.createElement('h3');
+    titel.textContent = `${f.name} · ${f.plaetze}`; // Name wie oben im Board-Streifen
+    titel.style.color = gruppenFarbe('Finale');
+    karte.append(titel);
+    const stand = f.tabelle && f.hatErgebnis
+      ? f.tabelle.map((e) => [String(f.start + e.rang - 1), e.id, `${e.legsGewonnen}:${e.legsVerloren}`])
+      : f.spieler.map((id) => [f.spieler.length === 1 ? String(f.start) : '–', id, '']);
+    karte.append(tabelle(['Platz', 'Spieler', 'Legs'], stand));
+    if (f.spieler.length === 1) karte.append(absatz('kein Finalspiel nötig', 'hinweis'));
+    if (bullFuer(bull, f.name)) karte.append(absatz(AUSBULLEN_VERMERK, 'hinweis'));
+    for (const s of f.spiele) {
+      const fertig = s.legs_a !== null && s.legs_a !== undefined;
+      const zeile = document.createElement('div');
+      zeile.className = 'finalspiel';
+      if (!fertig && s.zugeordnet_am && s.board) zeile.classList.add('am-board');
+      const wer = document.createElement('span');
+      wer.className = 'paarung';
+      wer.textContent = paarung(s);
+      const erg = document.createElement('strong');
+      erg.textContent = fertig ? `${s.legs_a}:${s.legs_b}${s.bestaetigt_von ? '' : ' (unbest.)'}`
+        : s.zugeordnet_am && s.board ? `Board ${s.board}` : 'wartet';
+      if (!fertig && !s.zugeordnet_am) erg.className = 'wartet';
+      zeile.append(wer, erg);
+      karte.append(zeile);
+    }
+    raster.append(karte);
+  }
+  hülle.append(raster);
+  return hülle;
+}
+
+// Auf dem Beamer scrollt niemand (seit 1.5.0): Passt eine Seite nicht ins Bild, wird ihr Inhalt verkleinert.
+const KLEINSTE_STUFE = 0.6;
+function passeInsBild() {
+  const el = $('bildschirm');
+  el.style.zoom = '1';
+  for (let stufe = 1; stufe > KLEINSTE_STUFE && document.documentElement.scrollHeight > window.innerHeight + 2;) {
+    stufe = Math.round((stufe - 0.05) * 100) / 100;
+    el.style.zoom = String(stufe);
+  }
+}
+window.addEventListener('resize', () => { if (folien.length > 0) passeInsBild(); });
+
 function zeigeFolie() {
+  zeichneFolie();
+  passeInsBild();
+  // Profilbilder kommen erst nach dem Zeichnen dazu und machen Zeilen höher.
+  requestAnimationFrame(() => requestAnimationFrame(passeInsBild));
+}
+
+function zeichneFolie() {
   if (!abendDaten) return;
   if (folien.length === 0) {
     zeichneStreifen(null);
@@ -527,8 +552,12 @@ function zeigeFolie() {
     $('bildschirm').replaceChildren(spielplanAnsicht());
   } else if (folie.typ === 'finale') {
     $('bildschirm').replaceChildren(finaleAnsicht());
+  } else if (folie.typ === 'finalgruppen') {
+    $('bildschirm').replaceChildren(finalgruppenAnsicht());
+  } else if (folie.typ === 'hinweis') {
+    $('bildschirm').replaceChildren(absatz(folie.text, 'gross'));
   } else if (folie.typ === 'ko') {
-    $('bildschirm').replaceChildren(koAnsicht());
+    $('bildschirm').replaceChildren(koAnsicht(folie.breit));
   } else if (folie.typ === 'gruppe') {
     $('bildschirm').replaceChildren(gruppenTabelle(folie.daten));
   } else if (folie.typ === 'alle') {
@@ -697,6 +726,7 @@ async function ladeLeinwandBilder() {
   leinwandBilder.clear();
   for (const p of data) if (p.anzeigename && p.avatar) leinwandBilder.set(p.anzeigename, p.avatar);
   leinwandSchmuck();
+  requestAnimationFrame(() => requestAnimationFrame(passeInsBild));
 }
 ladeLeinwandBilder().catch(() => {});
 setInterval(() => ladeLeinwandBilder().catch(() => {}), 5 * 60 * 1000);
