@@ -53,7 +53,7 @@ Was du **mitbringst** (Board usw.), kannst du auch nach dem Anmeldeschluss noch 
 - **Punkte zählen:** Am Board läuft eine Zähl-App auf dem Handy, **Darteer** oder **Dartsmind**. Beide erkennen jeden Dart per Kamera. Gern vorher kostenlos herunterladen. Zwei Handys mit Darteer liegen am Abend bereit.
 
 ## 4. Auslosung und Spielplan
-Der Admin lost am Spielabend aus. Er wählt den Ablauf so, dass der Abend etwa 60 bis 90 Minuten dauert. Welche Abläufe möglich sind, hängt davon ab, **wie viele Spieler da sind**:
+Der Admin lost am Spielabend aus. Er wählt den Ablauf so, dass der Abend etwa 90 bis 150 Minuten dauert. Ein Spiel belegt das Board bei 301 Single Out im Schnitt 18 Minuten, mit Einwerfen und Ausbullen. Mit vielen Spielern (ab etwa 10) kann es auch etwas länger werden. Welche Abläufe möglich sind, hängt davon ab, **wie viele Spieler da sind**:
 
 | Ablauf | möglich bei |
 |---|---|
@@ -79,7 +79,8 @@ Am Beamer steht oben für jedes Board, wer gerade spielt und wer danach dran ist
 1. Geh zum Board und tippe **„Spiel an Board X starten“**. Erst dann einwerfen (9 Darts pro Spieler) und ausbullen. So wissen wir, wie lange ein Spiel das Board belegt.
 2. Danach die Zähl-App starten und spielen.
 3. Hat dein Gegner schon getippt, steht dort **„Du spielst: Board X“**. Dann musst du nichts tun.
-4. Siehst du den Kasten nicht, obwohl am Beamer dein Spiel angezeigt wird: Seite einmal neu laden. Am Handy die App ganz schließen und neu öffnen.
+4. Siehst du den Kasten nicht, obwohl am Beamer dein Spiel angezeigt wird: kurz warten, die App schaut alle 20 Sekunden selbst nach. Hilft das nicht, die Seite neu laden oder die App ganz schließen und neu öffnen.
+5. Steht oben **„Keine Verbindung“**, wurde nichts gespeichert oder die Antwort kam nicht an: WLAN oder Mobilfunk prüfen und noch einmal tippen. Doppelt tippen schadet nicht.
 
 ## 5. Ergebnisse eintragen und bestätigen
 1. **Direkt nach dem Spiel** trägt **einer von euch beiden** das Ergebnis ein: im Spielplan bei eurem Spiel erst den **Sieger** antippen, dann **2:0** oder **2:1**. Die App zeigt den Satz „… gewinnt 2:0 gegen …“, mit **Eintragen** speichern.
@@ -105,7 +106,7 @@ Finale bzw. K.-o.-Baum können erst ausgelost werden, wenn alle Spiele der Vorru
   2. weniger verlorene Legs,
   3. direkter Vergleich (dieselben Kriterien, nur die Spiele der Gleichstehenden),
   4. hilft das nicht (zum Beispiel drei Spieler, die sich gegenseitig geschlagen haben), wird **ausgebullt**. Steffen trägt die Reihenfolge in der App ein.
-- **Mein Archiv:** Über **Mein Archiv** auf der Startseite siehst du deine gewerteten Abende mit Platz, gewonnenen und verlorenen Legs.
+- **Mein Archiv:** Über **Mein Archiv** auf der Startseite siehst du deine gewerteten Abende mit Platz, Legs (gewonnen:verloren), Spielen und **Quote**. Die Quote ist der Anteil der gewonnenen Legs: 4 von 5 Legs gewonnen sind 80 %. Unter der Tabelle steht die Quote über alle Abende. Diese Seite siehst nur du. Die Quote hängt auch davon ab, gegen wen du gespielt hast.
 - **Platzierung des Abends:** Über **Ranglisten** auf der Startseite siehst du die Platzierung aller Spieler eines Abends. Wer der Rangliste nicht zugestimmt hat, steht dort als „ohne Freigabe“.
 - **Gesamtrangliste:** Alle gewerteten Abende der letzten 12 Monate. Gezählt werden gewonnene Legs, dann verlorene Legs. Du erscheinst dort mit Zustimmung, sobald du an mindestens 4 gewerteten Abenden gespielt hast.
 

@@ -1,12 +1,14 @@
 // Spielmodus eines Abends und geschätzte Dauer einer Spielrunde (ein Match Best of 3 je Board).
-// Entscheidung 02.12.2026 nach dem ersten Spielabend: gemessen ca. 30 min je Spielrunde bei 501 Double Out
-// (inkl. Premieren-Aufwand). Startwerte unten; nach 2–3 Abenden mit den gespeicherten Uhrzeiten nachstellen.
+// Nachgestellt am 17.12.2026 (Version 1.4.7) mit den Uhrzeiten vom 08.12. und 15.12.2026:
+//   301 SO: gemessen, 47 Spiele, ein Spiel belegt das Board im Mittel 18 min (inkl. Einwerfen, Ausbullen, Wechsel).
+//   501 DO: ca. 30 min am Premierenabend 01.12.2026 (mit der Uhr, nicht je Spiel gemessen).
+//   301 DO und 501 SO: geschätzt (301 DO nur 2 Spiele), nach den nächsten Abenden prüfen.
 // Seit 1.2.4 kann das Finale (bei mehreren Gruppen) in einem anderen Modus gespielt werden als die Vorrunde.
 export const SPIELMODI = {
-  '501do': { label: '501 Double Out', kurz: '501 DO', minutenProRunde: 25 },
-  '301do': { label: '301 Double Out', kurz: '301 DO', minutenProRunde: 20 },
-  '501so': { label: '501 Single Out', kurz: '501 SO', minutenProRunde: 15 },
-  '301so': { label: '301 Single Out', kurz: '301 SO', minutenProRunde: 12 },
+  '501do': { label: '501 Double Out', kurz: '501 DO', minutenProRunde: 30 },
+  '301do': { label: '301 Double Out', kurz: '301 DO', minutenProRunde: 22 },
+  '501so': { label: '501 Single Out', kurz: '501 SO', minutenProRunde: 25 },
+  '301so': { label: '301 Single Out', kurz: '301 SO', minutenProRunde: 18 },
 };
 
 export const STANDARD_MODUS = '501do';

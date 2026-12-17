@@ -27,6 +27,8 @@ Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es di
 | `legquote.js` | Gesamtrangliste über gewertete Abende (12 Monate, mindestens 4 Abende) |
 | `boards.js` | Boardweises Nachrücken (Regel wie die Datenbankfunktion `boards_nachruecken`), Board-Streifen, Zeitschätzung durch Simulation (seit 1.4.0) |
 | `ko.js` | K.-o.-Baum für 7–8 Spieler: Aufbau, Folgespiele, Platzierung (seit 1.4.0) |
+| `stand.js` | Fingerabdruck des gezeichneten Abends: Erkennt verpasste Änderungen, wenn die Live-Verbindung ausfällt (seit 1.4.7) |
+| `netz.js` | Zeitlimit für Anfragen und deutsche Fehlertexte (seit 1.4.7) |
 | `ics.js` | Kalenderdatei (.ics) für zugesagte Termine |
 | `planning.js` | Prüfung der Monatsabdeckung, noch nicht eingebunden |
 

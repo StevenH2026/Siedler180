@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planEvening, planFinale, roundRobin, gruppenAnzahl, turnierModi, verteileBoards } from '../src/draw.js';
+import { SPIELMODI } from '../src/spielmodus.js';
 
 // Deterministischer Zufall für reproduzierbare Tests.
 function seeded(seed) {
@@ -219,6 +220,14 @@ test('turnierModi: 5 Spieler, 2 Boards: Hin- und Rückrunde passt, nur Hinrunde 
   assert.equal(modi[0].wert, '1-hr');
   assert.equal(modi[0].minuten, 70);
   assert.equal(modi.find((m) => m.wert === '1-h').lage, 'zu kurz');
+});
+
+test('turnierModi: Spielabend 15.12.2026 (11 Spieler, 3 Boards, 301 SO) wird realistisch geschätzt', () => {
+  // Gemessen: 165 min von der Auslosung bis zum letzten Ergebnis.
+  const modi = turnierModi({ players: 11, boards: 3, minutesPerSlot: SPIELMODI['301so'].minutenProRunde });
+  assert.equal(modi[0].wert, '3-h');
+  assert.equal(modi[0].minuten, 162);
+  assert.equal(modi[0].lage, 'passt');
 });
 
 test('turnierModi: weniger als 3 Spieler, keine Modi', () => {

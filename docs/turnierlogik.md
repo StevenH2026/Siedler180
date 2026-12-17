@@ -2,7 +2,7 @@
 
 ## Entschieden
 - Anwesenheit ist variabel: 17 Mitglieder, nicht jeder ist bei jedem Abend da. Die Auslosung arbeitet mit den tatsächlich Zugesagten.
-- Dauer 1 bis 2 Stunden. Zielzeit 120 Minuten, 7 Minuten pro Spielrunde.
+- Zielzeit 90 bis 150 Minuten, ±15 Minuten Toleranz (Entscheidung 17.12.2026). Minuten je Spielrunde (ein Match je Board): 301 SO 18 (gemessen), 301 DO 22, 501 SO 25 (beide geschätzt), 501 DO 30 (Premierenabend). Werte in `src/spielmodus.js`.
 - Immer 3 Boards.
 - **Boardverteilung (01.12.2026):** In der Vorrunde soll jeder möglichst auf jedem Board spielen. Die Auslosung legt die Spiele jeder Runde entsprechend auf die Boards; Paarungen und Runden ändern sich dadurch nicht. Nicht immer erreichbar: Wer weniger Spiele als Boards hat, kann nicht überall spielen, und bei manchen Gruppenformen (z. B. 2 Gruppen à 3) ist es rechnerisch für einen Spieler je Gruppe unmöglich. Das Finale behält seine Reihenfolge, das Spiel um Platz 1 läuft auf Board 1.
 - **Gruppenphase:** Die Gruppenanzahl richtet sich nach einer fairen Spielverteilung (erste Priorität): gleich große Gruppen, sodass jeder gleich viele Spiele hat. Danach zählt eine Gruppengröße nahe 4, Gruppen zwischen 3 und 5 Spielern. Beispiele: 6 Spieler 2×3, 8 Spieler 2×4, 9 Spieler 3×3, 12 Spieler 3×4, 14 Spieler 4 Gruppen (3/3/4/4). Zeit ist zweitrangig. Jeder spielt gegen jeden in seiner Gruppe.

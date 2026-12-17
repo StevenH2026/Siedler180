@@ -1,16 +1,18 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=16';
+import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=17';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange } from './src/boards.js?v=1';
 import { istKo, koBaum, koKurz, koSeite, koSpalten, quelleText, KO_SPIELER } from './src/ko.js?v=1';
-import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFinale, finaleAbweichend, modusKoVon, koAbweichend, modusFuerSpiel, minutenKo } from './src/spielmodus.js?v=4';
+import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFinale, finaleAbweichend, modusKoVon, koAbweichend, modusFuerSpiel, minutenKo } from './src/spielmodus.js?v=5';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=30';
+import { APP_VERSION } from './src/version.js?v=31';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
+import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=1';
+import { fehlerText, zeitlimit } from './src/netz.js?v=1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -74,8 +76,19 @@ function zeige(abschnitt) {
 
 // Statusmeldungen erscheinen in der Terminliste und auf der Plan-/Verwaltungsseite.
 // Vorher stand die Meldung nur in der Terminliste und war in der Verwaltung unsichtbar.
+// Seit 1.4.7 übersteht sie das Neuzeichnen: Vorher löschte die nächste Änderung eines Mitspielers
+// eine Fehlermeldung, bevor man sie lesen konnte.
+const MELDUNG_MINDESTENS_MS = 8000;
+let meldungSeit = 0;
+let meldungAdresse = '';
+function raeumeMeldungAuf() {
+  if (meldungAdresse === window.location.hash && Date.now() - meldungSeit < MELDUNG_MINDESTENS_MS) return;
+  $('plan-status').textContent = '';
+}
 const statusZeile = {
   set textContent(text) {
+    meldungSeit = Date.now();
+    meldungAdresse = window.location.hash;
     $('abend-status').textContent = text;
     const plan = $('plan-status');
     if (plan) plan.textContent = text;
@@ -157,26 +170,31 @@ function zeigeAlias(alias, optin = meinOptin) {
 // ---------- Teilnahme ----------
 
 async function ladeAbende() {
+  const signal = zeitlimit(); // ein hängendes Netz blockiert sonst die Anzeige (seit 1.4.7)
   const { data: abende, error } = await supabase
     .from('evenings')
     .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, spielmodus_ko, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am, turniermodus')
     .in('status', adminModus ? ['offen', 'geplant', 'gewertet', 'abgesagt'] : ['offen', 'geplant', 'gewertet'])
-    .order('beginn_at');
+    .order('beginn_at')
+    .abortSignal(signal);
   if (error) throw error;
 
   const { data: teilnahmen, error: fehlerTeilnahmen } = await supabase
     .from('attendance')
-    .select('evening_id, player_id, status, equipment, equipment_items, profiles(anzeigename)');
+    .select('evening_id, player_id, status, equipment, equipment_items, profiles(anzeigename)')
+    .abortSignal(signal);
   if (fehlerTeilnahmen) throw fehlerTeilnahmen;
 
   const { data: spiele, error: fehlerSpiele } = await supabase
     .from('matches')
-    .select('id, evening_id, group_name, runde, slot, board, board_plan, reihe, zugeordnet_am, gestartet_am, eingetragen_am, ko_quelle_a, ko_quelle_b, spieler_a, spieler_b, legs_a, legs_b, eingetragen_von, bestaetigt_von, spielmodus, a:profiles!matches_spieler_a_fkey(anzeigename), b:profiles!matches_spieler_b_fkey(anzeigename)');
+    .select('id, evening_id, group_name, runde, slot, board, board_plan, reihe, zugeordnet_am, gestartet_am, eingetragen_am, ko_quelle_a, ko_quelle_b, spieler_a, spieler_b, legs_a, legs_b, eingetragen_von, bestaetigt_von, spielmodus, a:profiles!matches_spieler_a_fkey(anzeigename), b:profiles!matches_spieler_b_fkey(anzeigename)')
+    .abortSignal(signal);
   if (fehlerSpiele) throw fehlerSpiele;
 
   const { data: bull, error: fehlerBull } = await supabase
     .from('ausbullen')
-    .select('evening_id, group_name, player_id, rang');
+    .select('evening_id, group_name, player_id, rang')
+    .abortSignal(signal);
   if (fehlerBull) throw fehlerBull;
 
   return { abende, teilnahmen, spiele, bull };
@@ -429,6 +447,17 @@ function zeichneBoardUebersicht(spiele) {
   return block;
 }
 
+// Nach einer gespeicherten Aktion die geöffnete Seite neu laden (seit 1.4.7). Gespeichert ist gespeichert,
+// auch wenn das Neuladen scheitert; das holt nachsehen() nach.
+async function nachSpeichern(text) {
+  try {
+    await route();
+    statusZeile.textContent = text;
+  } catch {
+    statusZeile.textContent = `${text} Die Anzeige wird gleich aktualisiert.`;
+  }
+}
+
 // Startknopf (seit 1.4.0, Text seit 1.4.2 „Spiel an Board X starten“): einer der beiden Spieler
 // oder ein Admin, keine Bestätigung. Die Board-Nummer kommt bei jedem Neuzeichnen frisch aus dem Spiel.
 function spielLaeuftKnopf(spiel) {
@@ -438,15 +467,17 @@ function spielLaeuftKnopf(spiel) {
   knopf.textContent = `Spiel an Board ${spiel.board} starten`;
   knopf.title = 'Am Board angekommen? Erst hier tippen, dann die Zähl-App starten.';
   knopf.addEventListener('click', async () => {
+    const text = knopf.textContent;
     knopf.disabled = true;
-    const { error } = await supabase.rpc('spiel_laeuft', { p_match: spiel.id });
+    knopf.textContent = 'Wird gestartet …';
+    const { error } = await supabase.rpc('spiel_laeuft', { p_match: spiel.id }).abortSignal(zeitlimit());
     if (error) {
-      statusZeile.textContent = `Nicht gespeichert: ${error.message}`;
+      statusZeile.textContent = `Nicht gestartet: ${fehlerText(error)}`;
       knopf.disabled = false;
+      knopf.textContent = text;
       return;
     }
-    await route();
-    statusZeile.textContent = 'Spiel läuft. Viel Erfolg!';
+    await nachSpeichern('Spiel läuft. Viel Erfolg!');
   });
   return knopf;
 }
@@ -566,7 +597,7 @@ function zeichneSpiel(spiel, nurLesen = false, boards = null) {
     const bestaetigen = document.createElement('button');
     bestaetigen.type = 'button';
     bestaetigen.textContent = 'Stimmt – bestätigen';
-    bestaetigen.addEventListener('click', () => ergebnisBestaetigen(spiel.id));
+    bestaetigen.addEventListener('click', () => ergebnisBestaetigen(spiel.id, bestaetigen));
     karte.append(bestaetigen, ausklappen('Anderes Ergebnis melden'));
   } else if (darfEintragen && bestaetigt && alsAdmin) {
     karte.append(ausklappen('Ergebnis ändern (Admin)'));
@@ -601,32 +632,38 @@ async function ergebnisZuruecksetzen(spiel) {
     statusZeile.textContent = `Zurücksetzen fehlgeschlagen: ${error.message}`;
     return;
   }
-  await zeichneAbende();
-  statusZeile.textContent = 'Ergebnis zurückgesetzt.';
+  await nachSpeichern('Ergebnis zurückgesetzt.');
 }
 
 async function ergebnisSetzen(matchId, legsA, legsB) {
   statusZeile.textContent = '';
   const { error } = await supabase.rpc('set_match_result', {
     p_match: matchId, p_legs_a: legsA, p_legs_b: legsB,
-  });
+  }).abortSignal(zeitlimit());
   if (error) {
-    statusZeile.textContent = `Ergebnis nicht gespeichert: ${error.message}`;
+    const text = `Ergebnis nicht gespeichert: ${fehlerText(error)}`;
+    // Neu zeichnen, damit die Eingabe wieder bereitsteht.
+    await route().catch(() => {});
+    statusZeile.textContent = text;
     return;
   }
-  await zeichneAbende();
-  statusZeile.textContent = 'Ergebnis gespeichert, der Gegner muss es bestätigen.';
+  await nachSpeichern('Ergebnis gespeichert, der Gegner muss es bestätigen.');
 }
 
-async function ergebnisBestaetigen(matchId) {
+async function ergebnisBestaetigen(matchId, knopf) {
   statusZeile.textContent = '';
-  const { error } = await supabase.rpc('confirm_match_result', { p_match: matchId });
+  const text = knopf.textContent;
+  knopf.disabled = true;
+  knopf.textContent = 'Wird bestätigt …';
+  const { error } = await supabase.rpc('confirm_match_result', { p_match: matchId }).abortSignal(zeitlimit());
   if (error) {
-    statusZeile.textContent = `Bestätigung fehlgeschlagen: ${error.message}`;
+    statusZeile.textContent = `Bestätigung fehlgeschlagen: ${fehlerText(error)}`;
+    knopf.disabled = false;
+    knopf.textContent = text;
     return;
   }
-  await zeichneAbende();
-  statusZeile.textContent = 'Ergebnis bestätigt.';
+  // Bis 1.4.6 wurde hier die Terminliste statt des Spielplans neu geladen: Der Knopf blieb stehen.
+  await nachSpeichern('Ergebnis bestätigt.');
 }
 
 // Gespielte oder abgesagte Abende kann jeder aus seiner Liste entfernen. Nur Anzeige, nur dieses Gerät:
@@ -1281,7 +1318,14 @@ function zeichneSpielerPlan(spiele) {
 }
 
 // Spielplan-Seite. Alle sehen die Spieleransicht. Die Verwaltung (nur Admin) ist eine eigene Ebene.
+// Überholen sich zwei Ladevorgänge, gewinnt der zuletzt gestartete (seit 1.4.7). Sonst konnte eine
+// langsame, ältere Antwort den neueren Stand wieder überschreiben.
+let planLauf = 0;
+let planGezeichnet = 0;
+
 async function zeichnePlan(abendId, ansicht = 'plan', reiter = null) {
+  planLauf += 1;
+  const lauf = planLauf;
   // Die frühere Seite „Ergebnisse“ ist seit 1.4.2 der Reiter „Spielbetrieb“ der Verwaltung.
   if (ansicht === 'ergebnisse' && adminModus) {
     history.replaceState(null, '', `#verwaltung/${abendId}/spielbetrieb`);
@@ -1289,15 +1333,29 @@ async function zeichnePlan(abendId, ansicht = 'plan', reiter = null) {
     reiter = 'spielbetrieb';
   }
   const alsVerwaltung = ansicht === 'verwaltung' && adminModus;
+  raeumeMeldungAuf();
+  // Alles laden, bevor gezeichnet wird: kein weiteres await zwischen Leeren und Befüllen.
+  const [{ abende, teilnahmen, spiele, bull }, profile] = await Promise.all([
+    ladeAbende(),
+    alsVerwaltung
+      ? supabase.from('profiles').select('id, anzeigename').abortSignal(zeitlimit()).then(({ data }) => data ?? [])
+      : [],
+  ]);
+  if (lauf < planGezeichnet) return;
+  planGezeichnet = lauf;
   spielerAnsicht = !alsVerwaltung;
-  $('plan-status').textContent = '';
-  const { abende, teilnahmen, spiele, bull } = await ladeAbende();
   const abend = abende.find((a) => a.id === abendId);
   aktuellerBull = bull
     .filter((b) => b.evening_id === abendId)
     .map((b) => ({ group_name: b.group_name, spieler: b.player_id, rang: b.rang }));
   aktuellerTurniermodus = abend?.turniermodus ?? null;
   aktuellerAbend = abend ?? null;
+  letzterStand = standVon({
+    abendId,
+    abend,
+    spiele: spiele.filter((s) => s.evening_id === abendId),
+    bull: bull.filter((b) => b.evening_id === abendId),
+  });
   const liste = $('plan-liste');
   liste.replaceChildren();
 
@@ -1313,8 +1371,7 @@ async function zeichnePlan(abendId, ansicht = 'plan', reiter = null) {
 
   if (alsVerwaltung) {
     $('plan-teilnehmer').textContent = '';
-    const { data: profile } = await supabase.from('profiles').select('id, anzeigename');
-    liste.append(zeichneVerwaltung(abend, eigene, teilnahmen, profile ?? [], reiter));
+    liste.append(zeichneVerwaltung(abend, eigene, teilnahmen, profile, reiter));
     return;
   }
 
@@ -1583,13 +1640,13 @@ function zeichneErgebnisseite(abend, spiele) {
     .sort((x, y) => Number(amBoard(y)) - Number(amBoard(x)) || (x.board ?? 0) - (y.board ?? 0) || reihenfolge(x, y));
   const fertig = spiele.filter((s) => s.bestaetigt_von).sort(reihenfolge);
 
-  const nachAktion = async (fehlerText, okText) => {
-    if (fehlerText) {
-      statusZeile.textContent = fehlerText;
+  const nachAktion = async (fehlschlag, okText) => {
+    if (fehlschlag) {
+      await route().catch(() => {}); // Eingabe wieder bereitstellen
+      statusZeile.textContent = fehlschlag;
       return;
     }
-    await route();
-    statusZeile.textContent = okText;
+    await nachSpeichern(okText);
   };
 
   const zeile = (s) => {
@@ -1628,8 +1685,8 @@ function zeichneErgebnisseite(abend, spiele) {
       ok.textContent = '✓ Stimmt – bestätigen';
       ok.title = 'Ergebnis bestätigen';
       ok.addEventListener('click', async () => {
-        const { error } = await supabase.rpc('confirm_match_result', { p_match: s.id });
-        await nachAktion(error && `Bestätigung fehlgeschlagen: ${error.message}`, 'Ergebnis bestätigt.');
+        const { error } = await supabase.rpc('confirm_match_result', { p_match: s.id }).abortSignal(zeitlimit());
+        await nachAktion(error && `Bestätigung fehlgeschlagen: ${fehlerText(error)}`, 'Ergebnis bestätigt.');
       });
       knoepfe.append(ok);
     } else if (s.legs_a !== null && !s.bestaetigt_von && s.eingetragen_von === userId) {
@@ -1641,8 +1698,8 @@ function zeichneErgebnisseite(abend, spiele) {
       selbst.textContent = 'Als Admin bestätigen (Gegner nicht da)';
       selbst.addEventListener('click', async () => {
         if (!confirm(`Du hast dieses Ergebnis selbst eingetragen:\n„${ergebnisSatz(s)}“\n\nOhne den Gegner als Admin bestätigen?`)) return;
-        const { error } = await supabase.rpc('confirm_match_result', { p_match: s.id });
-        await nachAktion(error && `Bestätigung fehlgeschlagen: ${error.message}`, `Als Admin bestätigt: ${ergebnisSatz(s)}.`);
+        const { error } = await supabase.rpc('confirm_match_result', { p_match: s.id }).abortSignal(zeitlimit());
+        await nachAktion(error && `Bestätigung fehlgeschlagen: ${fehlerText(error)}`, `Als Admin bestätigt: ${ergebnisSatz(s)}.`);
       });
       knoepfe.append(selbst);
     }
@@ -1652,8 +1709,8 @@ function zeichneErgebnisseite(abend, spiele) {
         route().catch(() => {});
         return;
       }
-      const { error } = await supabase.rpc('set_match_result', { p_match: s.id, p_legs_a: la, p_legs_b: lb });
-      await nachAktion(error && `Ergebnis nicht gespeichert: ${error.message}`, `Gespeichert und bestätigt: ${ergebnisSatz(s, la, lb)}.`);
+      const { error } = await supabase.rpc('set_match_result', { p_match: s.id, p_legs_a: la, p_legs_b: lb }).abortSignal(zeitlimit());
+      await nachAktion(error && `Ergebnis nicht gespeichert: ${fehlerText(error)}`, `Gespeichert und bestätigt: ${ergebnisSatz(s, la, lb)}.`);
     }, { kompakt: true });
     if (s.legs_a === null) {
       knoepfe.append(eingabe);
@@ -2127,8 +2184,8 @@ function aktuellerAbendHatSpiele(abend) {
   return Boolean(aktuellerAbend && aktuellerAbend.id === abend.id && aktuellerAbend.ausgelost_am);
 }
 
-// Zeitmessung (seit 1.3.1): „Spielbeginn“ drücken, wenn die erste Runde wirklich anfängt.
-// Ohne Klick gilt die Uhrzeit der Auslosung (setzt die Datenbank).
+// Zeitmessung: Den Spielbeginn setzt die Datenbank beim ersten gestarteten Spiel (seit 1.4.7).
+// Vorher musste der Admin „Spielbeginn“ drücken; am 15.12.2026 geschah das erst nach der Vorrunde.
 function uhrzeit(iso) {
   return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 }
@@ -2139,24 +2196,8 @@ function spielbeginnZeile(abend) {
   const info = document.createElement('p');
   info.className = 'hinweis';
   if (abend.spielbeginn_am) info.textContent = `Spielbeginn: ${uhrzeit(abend.spielbeginn_am)} Uhr.`;
-  else if (abend.ausgelost_am) info.textContent = `Ausgelost um ${uhrzeit(abend.ausgelost_am)} Uhr. Wenn die erste Runde startet: „Spielbeginn“ drücken.`;
-  else info.textContent = 'Wenn die erste Runde startet: „Spielbeginn“ drücken.';
-  const knopf = document.createElement('button');
-  knopf.type = 'button';
-  knopf.className = abend.spielbeginn_am ? 'sekundaer' : '';
-  knopf.textContent = abend.spielbeginn_am ? 'Spielbeginn neu setzen' : 'Spielbeginn';
-  knopf.addEventListener('click', async () => {
-    if (abend.spielbeginn_am && !confirm(`Spielbeginn ist ${uhrzeit(abend.spielbeginn_am)} Uhr. Auf jetzt setzen?`)) return;
-    const jetzt = new Date().toISOString();
-    const { error } = await supabase.from('evenings').update({ spielbeginn_am: jetzt }).eq('id', abend.id);
-    if (error) {
-      statusZeile.textContent = `Spielbeginn nicht gespeichert: ${error.message}`;
-      return;
-    }
-    await route();
-    statusZeile.textContent = `Spielbeginn ${uhrzeit(jetzt)} Uhr gespeichert.`;
-  });
-  zeile.append(info, knopf);
+  else info.textContent = `${abend.ausgelost_am ? `Ausgelost um ${uhrzeit(abend.ausgelost_am)} Uhr. ` : ''}Der Spielbeginn wird mit dem ersten gestarteten Spiel gesetzt.`;
+  zeile.append(info);
   return zeile;
 }
 
@@ -2535,17 +2576,30 @@ async function route() {
 // Änderungen anderer Spieler live übernehmen (Supabase Realtime, RLS gilt weiterhin).
 // Seit 1.4.2 abgesichert: Handys kappen die Verbindung im Ruhezustand. Darum
 // (1) beim Aufwachen/Wiederkehren neu laden, (2) abgebrochene Verbindung neu aufbauen,
-// (3) im Spielplan alle 60 s nachsehen, ob sich etwas geändert hat (Sicherheitsnetz).
+// (3) im Spielplan alle 20 s (bis 1.4.6: 60 s) nachsehen, ob sich etwas geändert hat (Sicherheitsnetz).
+// Seit 1.4.7 vergleicht (3) mit dem gezeichneten Stand statt mit dem letzten Nachsehen.
 let liveGestartet = false;
 let liveKanal = null;
 let liveNeuTimer = null;
 let zeichneTimer = null;
 let letzterStand = null;
-const NACHSEHEN_SEKUNDEN = 60;
+const NACHSEHEN_SEKUNDEN = 20;
+
+// Nicht neu zeichnen, während ein Finger auf dem Bildschirm liegt (seit 1.4.7): Sonst wird der Knopf
+// unter dem Finger ausgetauscht und der Tipp geht verloren.
+let fingerSeit = 0;
+document.addEventListener('pointerdown', () => { fingerSeit = Date.now(); }, true);
+for (const ende of ['pointerup', 'pointercancel']) {
+  document.addEventListener(ende, () => { fingerSeit = 0; }, true);
+}
 
 function neuZeichnen() {
   clearTimeout(zeichneTimer);
   zeichneTimer = setTimeout(() => {
+    if (fingerSeit && Date.now() - fingerSeit < 2000) {
+      neuZeichnen();
+      return;
+    }
     if (userId) route().catch(() => {});
   }, 300);
 }
@@ -2585,24 +2639,22 @@ async function nachsehen() {
   if (!userId || document.visibilityState !== 'visible') return;
   const abendId = offenerAbend();
   if (!abendId) return;
+  const signal = zeitlimit();
   const [spiele, abend, bull] = await Promise.all([
     supabase.from('matches')
-      .select('id, spieler_a, spieler_b, legs_a, legs_b, bestaetigt_von, board, zugeordnet_am, gestartet_am, spielmodus')
-      .eq('evening_id', abendId).order('id'),
-    supabase.from('evenings').select('status, boards, spielmodus, spielmodus_finale, spielmodus_ko, turniermodus, ausgelost_am, spielbeginn_am, vorzeitig_beendet_am').eq('id', abendId),
-    supabase.from('ausbullen').select('group_name, player_id, rang').eq('evening_id', abendId),
+      .select(SPIEL_AUSWAHL).eq('evening_id', abendId).abortSignal(signal),
+    supabase.from('evenings').select(ABEND_AUSWAHL).eq('id', abendId).abortSignal(signal),
+    supabase.from('ausbullen').select('group_name, player_id, rang').eq('evening_id', abendId).abortSignal(signal),
   ]);
   if (spiele.error || abend.error || bull.error) return;
-  const stand = JSON.stringify([abendId, spiele.data, abend.data, bull.data]);
-  if (letzterStand !== null && stand !== letzterStand) neuZeichnen();
-  letzterStand = stand;
+  // letzterStand setzt zeichnePlan(). Scheitert das Neuzeichnen, fällt der Unterschied beim nächsten Mal wieder auf.
+  if (standVon({ abendId, abend: abend.data[0] ?? null, spiele: spiele.data, bull: bull.data }) !== letzterStand) neuZeichnen();
 }
 
 function wiederDa() {
   if (!userId || document.visibilityState !== 'visible') return;
   if (!liveKanal || liveKanal.state !== 'joined') liveVerbinden();
   neuZeichnen();
-  letzterStand = null;
 }
 
 function starteLiveAktualisierung() {
@@ -2612,7 +2664,6 @@ function starteLiveAktualisierung() {
   document.addEventListener('visibilitychange', wiederDa);
   window.addEventListener('online', wiederDa);
   window.addEventListener('pageshow', (e) => { if (e.persisted) wiederDa(); });
-  window.addEventListener('hashchange', () => { letzterStand = null; });
   setInterval(() => { nachsehen().catch(() => {}); }, NACHSEHEN_SEKUNDEN * 1000);
 }
 
@@ -2880,6 +2931,12 @@ $('termin-anlegen').addEventListener('submit', async (e) => {
 });
 
 // ---------- Archiv: eigene gewertete Abende ----------
+// Leg-Quote (seit 1.4.7): gewonnene durch gespielte Legs in ganzen Prozent.
+function quoteText(gewonnen, verloren) {
+  const gespielt = gewonnen + verloren;
+  return gespielt > 0 ? `${Math.round((gewonnen / gespielt) * 100)} %` : '–';
+}
+
 async function zeichneArchiv() {
   const { abende, spiele, bull } = await ladeAbende();
   const zeilen = [];
@@ -2900,9 +2957,9 @@ async function zeichneArchiv() {
         weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Berlin',
       }),
       `${ich.rang}. von ${platz.zeilen.length}`,
-      String(ich.legsGewonnen),
-      String(ich.legsVerloren),
+      `${ich.legsGewonnen}:${ich.legsVerloren}`,
       String(ich.spiele),
+      quoteText(ich.legsGewonnen, ich.legsVerloren),
     ]);
   }
   const liste = $('archiv-liste');
@@ -2915,7 +2972,7 @@ async function zeichneArchiv() {
   const tabelleEl = document.createElement('table');
   tabelleEl.className = 'archiv-tabelle';
   const kopf = tabelleEl.createTHead().insertRow();
-  ['Abend', 'Platz', 'Legs gew.', 'Legs verl.', 'Spiele'].forEach((text, i) => {
+  ['Abend', 'Platz', 'Legs', 'Spiele', 'Quote'].forEach((text, i) => {
     const th = document.createElement('th');
     th.textContent = text;
     if (i > 0) th.className = 'zahl';
@@ -2936,7 +2993,7 @@ async function zeichneArchiv() {
   wrap.append(tabelleEl);
   const summe = document.createElement('p');
   summe.className = 'hinweis';
-  summe.textContent = `${zeilen.length} Abend(e), insgesamt ${summeGew} Legs gewonnen, ${summeVerl} verloren.`;
+  summe.textContent = `${zeilen.length === 1 ? '1 Abend' : `${zeilen.length} Abende`}, insgesamt ${summeGew} von ${summeGew + summeVerl} Legs gewonnen · Quote ${quoteText(summeGew, summeVerl)}.`;
   liste.replaceChildren(wrap, summe);
 }
 
@@ -2962,12 +3019,12 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=59', 'siedler180-leinwand');
+  window.open('leinwand.html?v=60', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------
 $('rangliste-knopf').addEventListener('click', () => {
-  window.open('rangliste.html?v=58', 'siedler180-rangliste');
+  window.open('rangliste.html?v=59', 'siedler180-rangliste');
 });
 
 // ---------- Admin: zurücksetzen und absagen ----------

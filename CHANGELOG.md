@@ -1,5 +1,17 @@
 # Changelog Siedler180
 
+## 1.4.7 · 17.12.2026
+Verbesserungen nach dem Spielabend 15.12.2026. Braucht die Migration `20261217_zeitmessung.sql` (Rückweg in `supabase/rueckweg/`), vor dem Livegang einspielen.
+- Bestätigen: Nach „Stimmt – bestätigen“ lädt die App den Spielplan neu. Bisher wurde die Terminliste geladen, der Knopf blieb stehen, bis die Live-Verbindung griff. Dasselbe gilt fürs Eintragen und Zurücksetzen.
+- Schlechtes Netz: „Spiel starten“, „Eintragen“ und „Bestätigen“ brechen nach 10 Sekunden ab, melden „Keine Verbindung …“ und lassen sich erneut tippen. Bisher blieb der Startknopf ohne Meldung grau. Während des Speicherns steht „Wird gestartet …“ bzw. „Wird bestätigt …“ auf dem Knopf.
+- Meldungen bleiben mindestens 8 Sekunden stehen; bisher löschte sie die nächste Änderung eines Mitspielers.
+- „Du bist dran“ kommt auch ohne Live-Verbindung: Die App vergleicht alle 20 Sekunden (bisher 60) mit dem angezeigten Stand. Bisher ging eine Änderung kurz nach dem Öffnen oder Aufwecken verloren.
+- Neuzeichnen wartet, solange ein Finger auf dem Bildschirm liegt; eine ältere, langsame Antwort überschreibt keinen neueren Stand mehr.
+- Zeitvorgaben je Spielrunde aus 47 gemessenen Spielen: 301 SO 18 min (bisher 12). Dazu 501 DO 30 (25), 301 DO 22 (20), 501 SO 25 (15). Zielzeit 90 bis 150 Minuten (bisher 60 bis 90), Kalendereintrag offener Termine 150 Minuten.
+- Spielbeginn setzt die Datenbank beim ersten gestarteten Spiel, der Knopf „Spielbeginn“ entfällt. Eine spätere Korrektur des Ergebnisses verändert die gemessene Endzeit nicht mehr.
+- Mein Archiv: Leg-Quote je Abend und gesamt. Die Tabelle passt jetzt auf schmale Handys (Legs als „4:1“).
+- Spieler-Anleitung Kapitel 4 und 6 angepasst.
+
 ## 1.4.6 · 11.12.2026
 Spieler-Anleitung: neue Anwurfregel, Termine und Getränke (ohne Datenbankänderung, ohne Änderung der Programmlogik).
 - Wer das Ausbullen gewinnt, beginnt Leg 1 und ein eventuelles Leg 3; Leg 2 beginnt der andere. Ein Entscheidungsleg wird nicht mehr neu ausgebullt.

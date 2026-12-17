@@ -23,7 +23,7 @@ test('Eigener K.-o.-Modus gilt für VF, HF und Platzierungen, nicht für Finale 
   assert.equal(modusFuerSpiel(a, { group_name: 'KO Spiel um Platz 7' }), '501so');
   assert.equal(modusFuerSpiel(a, { group_name: 'KO Finale' }), '301do');
   assert.equal(modusFuerSpiel(a, { group_name: 'Gruppe B' }), '301so');
-  assert.equal(minutenKo(a), 15);
+  assert.equal(minutenKo(a), 25);
   assert.equal(modusKurz(a), '301 SO / K.-o. 501 SO / Finale 301 DO');
   assert.equal(modusLabel(a), 'Vorrunde 301 Single Out, K.-o.-Runde 501 Single Out, Finale 301 Double Out, Best of 3 Legs');
 });
@@ -38,5 +38,5 @@ test('Ohne Abweichungen bleibt die Anzeige wie bisher', () => {
   assert.equal(koAbweichend(a), false);
   assert.equal(modusKurz(a), '501 DO');
   assert.equal(modusLabel(a), '501 Double Out, Best of 3 Legs');
-  assert.equal(minutenKo(a), 25);
+  assert.equal(minutenKo(a), 30);
 });

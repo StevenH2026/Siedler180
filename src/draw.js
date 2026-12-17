@@ -400,8 +400,8 @@ function seeded(seed) {
   };
 }
 
-// Zielzeit eines Abends (Entscheidung 20.11.2026): 60 bis 90 Minuten, ±15 Minuten Toleranz.
-export const ZIELZEIT = { min: 60, max: 90, toleranz: 15 };
+// Zielzeit eines Abends: 90 bis 150 Minuten, ±15 Minuten Toleranz (Entscheidung 17.12.2026, vorher 60 bis 90).
+export const ZIELZEIT = { min: 90, max: 150, toleranz: 15 };
 
 /**
  * Alle Turniermodi für die Auslosung: Gruppenanzahl (1 bis Spieler/3) jeweils mit und ohne
