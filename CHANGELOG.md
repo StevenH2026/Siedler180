@@ -1,5 +1,12 @@
 # Changelog Siedler180
 
+## Datenbank · 18.12.2026 (ohne App-Version)
+Rechteprüfung auf dem Weg zu 2.0, Migration `20261222_rechte_aufraeumen.sql` ist eingespielt (Rückweg in `supabase/rueckweg/`).
+- `leinwand_daten` ohne Anmeldung nicht mehr aufrufbar (lieferte ohne Admin ohnehin nichts).
+- Trigger-Funktionen `matches_nach_ergebnis`, `absage_nach_ergebnis_sperren`, `matches_zeitstempel`, `set_anmeldeschluss` nicht mehr freigegeben; die Trigger laufen weiter.
+- Ohne Anmeldung aufrufbar bleibt nur `keepalive` (GitHub-Workflow).
+- Entscheidung: Selbstregistrierung bleibt offen; fremde Konten löscht der Admin auf der Seite „Spieler“.
+
 ## 1.9.0 · 18.12.2026
 Eigener Spielmodus für das Spiel um Platz 3. Braucht die Migration `20261221_spielmodus_platz3.sql` (neue Spalte `spielmodus_p3`, Rückweg in `supabase/rueckweg/`), **vor** dem Livegang einspielen – die App liest die neue Spalte.
 - Verwaltung, Spielmodus: neue Auswahl „Spiel um Platz 3 (K.-o.-Baum)“, Standard „wie Finale“ (bisheriges Verhalten). Damit geht z. B. Viertel-, Halbfinale und Platz 3 Single Out, nur das große Finale Double Out. Die Auswahl „Finale und Platz 3“ heißt jetzt „Finale“.
