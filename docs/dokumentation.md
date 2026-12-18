@@ -1,13 +1,15 @@
-# Dokumentation Siedler180 (Version 1.0.0)
+# Dokumentation Siedler180 (Stand 1.9.0, 18.12.2026)
 
-Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es die [Spieler-Anleitung](spieler-anleitung.md), die Turnierregeln stehen in [turnierlogik.md](turnierlogik.md), die Vorbereitung zum Start in [vor-auslieferung.md](vor-auslieferung.md).
+Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es die [Spieler-Anleitung](spieler-anleitung.md), die Turnierregeln stehen in [turnierlogik.md](turnierlogik.md). [vor-auslieferung.md](vor-auslieferung.md) ist der Nachweis der Bereinigung vor dem Start (Oktober 2026) und wird nicht mehr fortgeschrieben. Was sich wann geändert hat, steht im [Changelog](../CHANGELOG.md).
 
 ## Überblick
 - Statische Webseite (HTML, CSS, JavaScript als ES-Module), kein Build-Schritt.
-- Hosting: GitHub Pages aus dem Repository `StevenH2026/Siedler180` (Branch `main`).
-- Backend: Supabase (Postgres, Auth mit Magic Link, Realtime). Projekt `pperengmwnidbtaqjlmv`, Region eu-central-1.
+- Hosting: GitHub Pages aus dem Repository `StevenH2026/Siedler180` (Branch `main`), Adresse https://stevenh2026.github.io/Siedler180/.
+- Backend: Supabase (Postgres, Auth mit E-Mail-Code, Realtime). Projekt „Siedler180“ `pperengmwnidbtaqjlmv`, Region eu-central-1 (Frankfurt). Nicht verwechseln mit dem Projekt der Handball-App.
 - Mail-Versand für die Anmeldung über Brevo (SMTP in Supabase eingetragen).
 - Der Client nutzt nur den öffentlichen Publishable Key (`config.js`). Die Sicherheit liegt in den Zeilenrechten (RLS) und den Funktionen in der Datenbank.
+- Keep-alive: `.github/workflows/keepalive.yml` ruft dreimal täglich `keepalive()` auf, damit das Free-Projekt nicht pausiert. Schlägt der Lauf fehl, schickt GitHub eine Mail. Nach 60 Tagen ohne Commit deaktiviert GitHub den Workflow.
+- Registrierung ist offen (Entscheidung 18.12.2026): Jede neue E-Mail-Adresse bekommt beim ersten Code ein Konto. Fremde Konten löscht der Admin auf der Seite „Spieler“.
 
 ## Seiten
 | Datei | Zweck |
@@ -16,90 +18,97 @@ Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es di
 | `styles.css` | Gemeinsame Gestaltung, Leinwand-Design ab Klasse `.leinwand` |
 | `rangliste.html`, `rangliste.js` | Ranglisten in eigenem Fenster |
 | `leinwand.html`, `leinwand.js` | Beamer-Anzeige, braucht die Admin-Anmeldung im selben Browser |
-| `getraenke.js` | „Theke“ und „Getränke-Kasse“ innerhalb der Hauptseite (seit 1.6.0) |
+| `getraenke.js` | „Theke“ (Spieler) und „Getränke-Kasse“ (Admin) innerhalb der Hauptseite (seit 1.6.0) |
 | `spielstaerke.js` | Abschnitt „Spielstärke“ in „Mein Archiv“ (seit 1.7.0) |
-| `spieler.js` | Seite „Spieler“ für Admins: Konten und fällige Löschungen (seit 1.8.0) |
+| `spieler.js` | Seite „Spieler“ für Admins: Konten, Zustimmung, fällige Löschungen (seit 1.8.0) |
+| `anleitung.html` | Spieler-Anleitung, erzeugt aus `docs/spieler-anleitung.md` mit `python3 tools/anleitung.py`. Nicht von Hand ändern. |
+| `datenschutz.html` | Impressum und Datenschutzerklärung (vom Vorstand genehmigt) |
 | `src/version.js` | Versionsanzeige aller Seiten |
 
 ## Module in `src/`
 | Modul | Inhalt |
 |---|---|
-| `draw.js` | Auslosung: `gruppenAnzahl` (faire Gruppenform), `gruppenOptionen` (Varianten mit Zeit), `planEvening`, `planFinale`, Packung der Spiele auf die Boards |
-| `gruppen.js` | Gruppentabelle und Finale-Gruppen aus den Rängen |
+| `draw.js` | Auslosung: `gruppenAnzahl`, `turnierModi` (alle Abläufe mit Zeitschätzung, Ziel 90–150 min ±15), `turnierModusMinuten` (Gesamtdauer eines Ablaufs, seit 1.8.1), `planEvening`, `planFinale`, `koDauer` |
+| `spielmodus.js` | Spielmodi (501/301, Double/Single Out) mit Minuten je Spiel; Modus je Stufe: Vorrunde, K.-o.-Runde, Finale, Spiel um Platz 3 (seit 1.9.0). Gleiche Regel wie die Datenbankfunktion `spielmodus_fuer` |
+| `gruppen.js` | Gruppentabelle (Legs gewonnen, Legs verloren, direkter Vergleich, Ausbullen) und Finalgruppen aus den Rängen |
 | `abend.js` | Ranglisten und Tabellen eines Abends |
 | `legquote.js` | Gesamtrangliste über gewertete Abende (12 Monate, mindestens 4 Abende) |
-| `boards.js` | Boardweises Nachrücken (Regel wie die Datenbankfunktion `boards_nachruecken`), Board-Streifen, Zeitschätzung durch Simulation (seit 1.4.0) |
-| `ko.js` | K.-o.-Baum für 7–8 Spieler: Aufbau, Folgespiele, Platzierung (seit 1.4.0) |
-| `stand.js` | Fingerabdruck des gezeichneten Abends: Erkennt verpasste Änderungen, wenn die Live-Verbindung ausfällt (seit 1.4.7) |
-| `netz.js` | Zeitlimit für Anfragen und deutsche Fehlertexte (seit 1.4.7) |
-| `folien.js` | Welche Seiten die Leinwand je Phase und Ansicht zeigt (seit 1.5.0) |
-| `getraenke.js` | Beträge, Summen, Gruppierung der Getränkebuchungen (seit 1.6.0) |
-| `sicherung.js` | Dateiname, Frist und Vollständigkeitsprüfung der Sicherung (seit 1.8.0) |
+| `boards.js` | Boardweises Nachrücken (Regel wie `boards_nachruecken`), Board-Streifen, Zeitschätzung durch Simulation |
+| `ko.js` | K.-o.-Baum für 7–8 Spieler: Aufbau, Folgespiele, Platzierung |
+| `stand.js` | Fingerabdruck des gezeichneten Abends: erkennt verpasste Änderungen, wenn die Live-Verbindung ausfällt |
+| `netz.js` | Zeitlimit (10 s) für Anfragen und deutsche Fehlertexte |
+| `folien.js` | Welche Seiten die Leinwand je Phase und Ansicht zeigt („Automatisch“ und feste Ansichten) |
+| `zeit.js` | Zeitmessung je Spiel (Start bis Ergebnis) |
+| `getraenke.js` | Beträge, Summen, Gruppierung der Getränkebuchungen |
+| `spielstaerke.js` | Darstellung und Erklärung der Spielstärke |
+| `sicherung.js` | Dateiname, Frist und Vollständigkeitsprüfung der Sicherung vor einer Löschung |
+| `avatar.js` | Profilbild verkleinern |
 | `ics.js` | Kalenderdatei (.ics) für zugesagte Termine |
-| `planning.js` | Prüfung der Monatsabdeckung, noch nicht eingebunden |
+| `planning.js` | Prüfung der Monatsabdeckung, nicht eingebunden |
 
 ## Datenbank
-Tabellen:
-- `profiles` (Spielername, Anzeige), `admins`
-- `evenings`: Datum, Beginn, `beginn_at` (Europe/Berlin), Ort, `boards` (bestätigte Anzahl), Status (`entwurf`, `offen`, `geplant`, `gewertet`, `freundschaftlich`, `abgesagt`), `anmeldeschluss`, `auf_leinwand`
-- `attendance`: Teilnahme je Spieler und Abend. Status `zugesagt`, `nur_equipment`, `abgesagt`. Equipment als Liste in `equipment_items` (jsonb)
-- `matches`: Spiele mit Gruppe, Runde, Slot, Legs und Bestätigung. Seit 1.4.0: `board_plan` (Board aus der Auslosung), `board` (tatsächliches Board), `reihe` (Spielreihenfolge), `zugeordnet_am`, `gestartet_am`, `ko_quelle_a/b` (K.-o.: „S|Spiel“ Sieger, „V|Spiel“ Verlierer; Spieler bis dahin leer)
+Tabellen (alle mit RLS):
+- `profiles` (Spielername, Profilbild, Ranglisten-Zustimmung), `contacts` (E-Mail, Telefon), `admins`
+- `evenings`: Datum, Beginn, `beginn_at` (Europe/Berlin), Ort, `boards`, Status (`entwurf`, `offen`, `geplant`, `gewertet`, `freundschaftlich`, `abgesagt`), `anmeldeschluss`, `auf_leinwand`, `zielzeit_min`; Spielmodus `spielmodus`, `minuten_pro_runde`, `spielmodus_ko`, `spielmodus_finale`, `spielmodus_p3` (leer = wie Vorrunde bzw. bei Platz 3 wie Finale); `turniermodus` (`ko` oder leer), `ausgelost_am`, `spielbeginn_am`, `vorzeitig_beendet_am`
+- `attendance`: Teilnahme je Spieler und Abend. Status `zugesagt`, `nur_equipment`, `abgesagt`. Mitbringen als Liste in `equipment_items` (jsonb)
+- `matches`: Spiele mit Gruppe, Runde, Slot, Legs, Eintrag und Bestätigung; `board_plan` (aus der Auslosung), `board` (tatsächlich), `reihe`, `zugeordnet_am`, `gestartet_am`, `eingetragen_am`, `bestaetigt_am`, `ko_quelle_a/b` (K.-o.: „S|Spiel“ Sieger, „V|Spiel“ Verlierer), `spielmodus` (beim Start festgehalten)
+- `ausbullen`: Reihenfolge bei unauflösbarem Gleichstand
+- Getränke: `getraenke` (Preisliste), `getraenk_buchungen`, `getraenk_zahlungen`, `getraenke_einstellung` (Theke für alle frei, Testkonto, Löschfrist)
+- `spielstaerke_aus`: wer die Spielstärke abgeschaltet hat
+- `keepalive_heartbeat`: Zeitstempel des Keep-alive (ohne Policy, nur über die Funktion)
 
-Wichtige Funktionen:
-- `is_admin()`: Admin-Prüfung für alle Admin-Aktionen
-- `set_anmeldeschluss()` (Trigger): Anmeldeschluss 48 Stunden vor Beginn (seit 1.1.5; vorher 24)
-- `anmeldeschluss_setzen(abend, zeitpunkt)`: Admin ändert die Frist eines offenen Abends (muss vor Beginn liegen)
-- `auslosen()`, `finale_auslosen()`, `ko_auslosen()`: Spielplan schreiben, nur Admin
-- `boards_nachruecken()` (intern, Trigger `matches_nach_ergebnis` nach jedem Ergebnis): freie Boards belegen; `ko_fortschreiben()` setzt Sieger und Verlierer in die K.-o.-Folgespiele
-- `spiel_laeuft()` (Spieler der Partie oder Admin), `partie_vorziehen()`, `partie_zurueckstellen()` (nur Admin)
-- `set_match_result()`, `confirm_match_result()`: Ergebnis eintragen und bestätigen
-- `absage_nach_ergebnis_sperren()` (Trigger): Absage nicht mehr möglich, sobald ein Ergebnis vorliegt
-- `termin_anlegen(datum, beginn, ort, boards)`: Abend anlegen, nur Admin
-- `sicherung_daten()` (seit 1.8.0): vollständige Sicherung als JSON, nur Admin. Neue Tabellen hier ergänzen.
-- `spieler_uebersicht()`, `konto_loeschen(spieler, name)`, `ergebnisse_loeschen(jahr)` (seit 1.8.0): nur Admin. Konten mit Ergebnissen oder offenen Getränken lassen sich nicht löschen, Ergebnisse erst nach Ablauf der Frist.
-- `spielstaerke_mein()` (seit 1.7.0): Verlauf der Spielstärke des angemeldeten Spielers. Elo, Start 1000, 400er-Skala, Faktor 40 in den ersten 10 Spielen, danach 24 (je Spieler), 2:0 zählt 1,25-fach; alle bestätigten Spiele gewerteter Abende. Nichts gespeichert außer `spielstaerke_aus` (abgeschaltet: keine Berechnung für diesen Spieler, Gegner rechnen mit 1000). Das Beispiel in `spielstaerke.js` und in der Anleitung hängt an diesen Werten.
-- Getränke (seit 1.6.0): Tabellen `getraenke`, `getraenk_buchungen`, `getraenk_zahlungen`, `getraenke_einstellung`; Spieler lesen nur eigene Zeilen. Schreiben nur über `getraenk_buchen`, `getraenk_stornieren`, `getraenk_nachtragen`, `getraenke_abrechnen`, `getraenke_zahlung_zuruecknehmen`. Bezahltes löscht ein Trigger auf `keepalive_heartbeat` 12 Monate nach der Abrechnung.
-- `leinwand_setzen(abend)`: markiert einen Abend für die Leinwand, nur Admin
-- `leinwand_daten()`: öffentlich lesbar, liefert nur Ergebnisse und Aliase des markierten Abends
+Wer was sieht (Zeilenrechte):
+- Ohne Anmeldung: keine Tabelle. Aufrufbar nur `keepalive()` (Stand 18.12.2026).
+- Angemeldete: Termine, Zu-/Absagen samt Mitbringen, Spiele, Ausbullen, Profile. Eigene Teilnahme bis zum Anmeldeschluss, eigene Absage auch danach; eigenes Profil.
+- Nur eigene Zeilen: E-Mail/Telefon, Getränke, Zahlungen, Spielstärke-Schalter.
+- Admin: alles. Die Admin-Liste lässt sich über die App nicht ändern.
 
-Zeilenrechte (Auszug):
-- `attendance`: eigene Zeilen bis zum Anmeldeschluss, eigene Absage auch danach, Admin alles
-- Ergebnisse und Termine sind für angemeldete Spieler lesbar
+Funktionen (Admin-Funktionen prüfen `is_admin()`, Spieler-Funktionen das eigene Konto):
+- `is_admin()`
+- Termine: `termin_anlegen()`, `termin_loeschen()` (nur ohne Spielplan), `anmeldeschluss_setzen()`, `abend_vorzeitig_beenden()`, `leinwand_setzen()`; Trigger `set_anmeldeschluss` (48 Stunden vor Beginn)
+- Teilnahme: `mitbringen_setzen()` (auch nach dem Anmeldeschluss); Trigger `absage_nach_ergebnis_sperren`
+- Auslosung: `auslosen()`, `finale_auslosen()`, `ko_auslosen()`, `ausbullen_setzen()`
+- Spielbetrieb: `spiel_laeuft()`, `set_match_result()`, `confirm_match_result()` (Admin darf auch eigene Einträge bestätigen), `partie_vorziehen()`, `partie_zurueckstellen()`; Trigger `matches_zeitstempel`, `matches_nach_ergebnis` → intern `boards_nachruecken()`, `ko_fortschreiben()`, `ko_teilnehmer()`
+- `spielmodus_fuer(abend, gruppe)` (intern): Modus eines Spiels nach Stufe
+- `leinwand_daten()`: nur für angemeldete Admins, liefert den markierten Abend
+- Getränke: `getraenke_frei()`, `getraenke_status()`, `getraenk_buchen()`, `getraenk_stornieren()`, `getraenk_nachtragen()`, `getraenke_abrechnen()`, `getraenke_zahlung_zuruecknehmen()`; intern `getraenke_abend()`; Trigger `getraenke_aufraeumen` auf `keepalive_heartbeat` löscht Bezahltes 12 Monate nach der Abrechnung
+- `spielstaerke_mein()`: Elo, Start 1000, 400er-Skala, Faktor 40 in den ersten 10 Spielen, danach 24, 2:0 zählt 1,25-fach; nichts gespeichert außer `spielstaerke_aus`. Das Beispiel in `spielstaerke.js` und in der Anleitung hängt an diesen Werten.
+- Konten und Löschen: `spieler_uebersicht()`, `sicherung_daten()`, `konto_loeschen()`, `ergebnisse_loeschen()`. Konten mit Ergebnissen oder offenen Getränken lassen sich nicht löschen, Ergebnisse erst nach Ablauf der Frist. Neue Tabellen immer in `sicherung_daten()` ergänzen.
+- `keepalive()`: für den GitHub-Workflow
+- Trigger `handle_new_user` auf `auth.users`: legt Profil und Kontakt an
 
-Migrationen liegen in `supabase/migrations/`. Drei Änderungen sind direkt in der Datenbank angewendet, aber noch nicht als Datei abgelegt: Realtime-Publikation, Equipment und Absage-Sperre, Absage nach Anmeldeschluss. Das ist nachzutragen.
+Migrationen liegen in `supabase/migrations/` (37 Dateien), der Rückweg zu jeder Änderung seit Dezember in `supabase/rueckweg/`.
 
 ## Admin-Ablauf an einem Spielabend
-1. Termin anlegen: Formular auf der Terminseite (ausklappbar, nur Admin).
-2. Zusagen abwarten. Equipment und Boards prüfen.
-3. Verwaltung des Abends öffnen. Boards am Abend bestätigen, Gruppenform wählen (bei ungleicher Aufteilung nach Umfrage).
-4. Auslosen. Der Dialog nennt Boards, Gruppen und Zeit.
-5. Ergebnisse prüfen, bei Bedarf korrigieren.
-6. Finale auslosen, sobald alle Vorrunden-Ergebnisse bestätigt sind.
-7. Abend werten, sobald alle Spiele bestätigt sind. Er zählt dann für die Gesamtrangliste.
-8. Leinwand: Abend markieren, Beamer-Rechner öffnet `leinwand.html`.
+1. Termin anlegen (Formular „Neuer Termin“ auf der Terminseite). Anmeldeschluss setzt die Datenbank 48 Stunden vor Beginn, in der Verwaltung änderbar.
+2. Verwaltung des Abends, Unterseite **Vorbereitung**: Teilnehmer (Spieler mit „+ dazu“ / „✕ raus“ oder „Hinzufügen“), Spielmodus je Stufe, Boards, Turniermodus, Leinwand. **Auslosen**: Die Rückfrage nennt Boards, Gruppen, Dauer der Vorrunde und gesamt.
+3. Unterseite **Spielbetrieb**: laufende und wartende Spiele, Partie vorziehen oder zurückstellen, Ergebnisse eintragen und bestätigen („Als Admin bestätigen“, wenn der Gegner nicht mehr da ist).
+4. Unterseite **Turnier**: Finale bzw. K.-o.-Baum auslosen, sobald alle Vorrunden-Ergebnisse bestätigt sind; Ausbullen eintragen; Abend werten (er zählt dann für die Gesamtrangliste) oder, wenn es zu spät wird, vorzeitig beenden.
+5. Unterseite **Notfall**: Abend absagen, Spielplan zurücksetzen, Termin löschen (nur ohne Spielplan). Ein abgesagter Abend lässt sich hier wieder öffnen.
+6. Leinwand: Abend markieren, `leinwand.html` am Beamer-Rechner (Admin angemeldet). Ansicht „Automatisch“ oder feste Ansicht.
+7. Getränke: Spieler buchen selbst unter „Theke“, der Admin trägt in der „Getränke-Kasse“ nach und rechnet am letzten Abend des Monats ab.
 
 ## Versionierung und Cache
-- Die Versionsnummer steht in `src/version.js` und wird auf allen Seiten angezeigt.
+- Die Versionsnummer steht in `src/version.js` und wird auf allen Seiten angezeigt. Jede Änderung wird eine eigene kleine Version mit Eintrag im Changelog.
 - Der Browser lädt Module nach Dateiname. Bei jeder Änderung an einer Datei muss der `?v=`-Parameter in der importierenden Datei und im HTML erhöht werden. Sonst zeigt der Browser alte Versionen.
 - Stylesheet: `styles.css?v=` in allen HTML-Dateien gleich halten.
 
 ## Tests
-- `npm test` (Node, eingebauter Test-Runner). Derzeit 49 Tests in `test/`.
-- Die Tests laufen in Node. Browser-Fehler wie fehlende Node-Objekte fallen dort nicht auf.
+- `npm test` (Node, eingebauter Test-Runner). Stand 1.9.0: 149 Tests in `test/`.
+- Die Tests laufen in Node. Browser-Fehler wie fehlende Node-Objekte fallen dort nicht auf; Oberfläche deshalb vor größeren Versionen an einem Testabend prüfen (zuletzt 18.12.2026, Testplan im Projektordner).
 
 ## Deployment
-1. Änderung committen und nach `main` pushen. GitHub Pages veröffentlicht automatisch.
-2. Datenbankänderungen als Migrationsdatei ablegen und in Supabase anwenden.
-3. Versionsnummer, Changelog und ggf. Release-Tag aktualisieren.
-
-## Release 1.0.0
-- Tag `v1.0.0` auf dem Commit des Releases. Release-Notizen aus `CHANGELOG.md`.
-- Bekannte Einschränkungen stehen im Changelog.
+1. Vor jeder Datenbankänderung eine Sicherung (`Sicherungen/` im Projektordner).
+2. Datenbankänderung als Migrationsdatei mit Rückweg ablegen und in Supabase einspielen. **Liest die neue App eine neue Spalte, zuerst die Migration, dann der Push.**
+3. Versionsnummer, `?v=`-Parameter und Changelog aktualisieren, `npm test`.
+4. Nach `main` pushen. GitHub Pages veröffentlicht nach ein bis zwei Minuten.
+5. Rückweg: App auf den vorigen Commit, danach die Rückweg-Datei in der Datenbank.
 
 ## Bekannt offen
-- Browser- und Smartphone-Test der Leinwand, Equipment-Auswahl, Board-Bestätigung und Gruppenform.
-- Opt-in für die Rangliste.
-- Automatische Auslosung zum Anmeldeschluss (pg_cron prüfen).
-- E-Mail-Benachrichtigungen mit ICS-Anhang und Planungsprüfung.
-- Eigene Domain für den Absender (SPF, DKIM, DMARC).
-- Manifest-Icons.
+- Sofortige Löschung eines Kontos mit Ergebnissen ist nicht möglich (müsste anonymisiert werden), obwohl die Datenschutzerklärung die Löschung auf Wunsch zusagt.
+- Sicherung vor dem Löschen erzwingt die App, nicht die Datenbank. Speichern über das Auswahlfenster am PC ist im Testabend 18.12.2026 echt getestet.
+- Theke ist nur für Admins und das Testkonto freigeschaltet (Freigabe in der Getränke-Kasse).
+- Gastspieler ohne Konto.
+- Eigene Domain für den Absender bei Brevo (SPF, DKIM, DMARC).
+- Data Privacy Framework (GitHub, Brevo-Unterauftragnehmer) beobachten.
+- Automatische Auslosung, E-Mail-Benachrichtigungen mit ICS-Anhang und Planungsprüfung sind nicht geplant.

@@ -40,7 +40,7 @@ Du kannst jederzeit wechseln:
 
 **3 Boards:** Wir spielen möglichst an 3 Boards, damit jeder öfter dran ist. Wer ein Board mitbringen kann, trägt es bei der Zusage ein.
 
-**Anmeldeschluss** steht in der Terminkarte, in der Regel 48 Stunden vor Beginn. Danach kannst du nur noch absagen, nicht mehr zusagen. Eine Absage nach dem Anmeldeschluss ist möglich, solange noch kein Ergebnis vorliegt. Dann wird neu ausgelost.
+**Anmeldeschluss** steht in der Terminkarte, in der Regel 48 Stunden vor Beginn. Danach kannst du nur noch absagen, nicht mehr zusagen. Eine Absage nach dem Anmeldeschluss ist möglich, solange noch kein Ergebnis vorliegt. Dann wird neu ausgelost. Die App fragt vorher nach, denn **wieder zusagen kannst du danach nicht mehr selbst**. Hast du dich vertippt, sag dem Admin Bescheid, er trägt dich wieder ein.
 Was du **mitbringst** (Board usw.), kannst du auch nach dem Anmeldeschluss noch angeben oder ändern, bis das erste Ergebnis des Abends vorliegt.
 
 **Kalender:** Über „Meine zugesagten Termine als Kalenderdatei laden“ bekommst du eine .ics-Datei für deinen Kalender.
@@ -87,7 +87,7 @@ Am Beamer steht oben für jedes Board, wer gerade spielt und wer danach dran ist
    Bitte sofort eintragen, nicht am Ende des Abends: Die App merkt sich die Uhrzeit, und daraus planen wir, wie viele Spiele an einen Abend passen.
 2. Das Ergebnis muss **bestätigt** werden, und zwar auf eine von zwei Arten:
    - **Dein Gegner bestätigt** es gleich in seiner App mit **„Stimmt – bestätigen“**, oder
-   - **Steffen (Admin) bestätigt** es. Trägt der Admin das Ergebnis eines fremden Spiels ein, gilt es sofort als bestätigt. Bei seinen eigenen Spielen bestätigt der Gegner wie bei allen anderen.
+   - **Steffen (Admin) bestätigt** es. Trägt der Admin das Ergebnis eines fremden Spiels ein, gilt es sofort als bestätigt. Bei seinen eigenen Spielen bestätigt der Gegner wie bei allen anderen; nur wenn der Gegner nicht mehr da ist, bestätigt der Admin selbst.
 3. Stimmt das Ergebnis nicht, meldet der Gegner über **Anderes Ergebnis melden** sein Ergebnis. Dann klärt ihr es am Abend, im Zweifel mit Steffen.
 4. Bestätigte Ergebnisse kann nur noch der Admin ändern.
 
@@ -137,6 +137,7 @@ Getränke für deine **Begleitung** buchst du bei dir mit. Deine Getränke sehen
 - Die Anmeldung schlägt fehl oder der Code kommt nicht an: den Admin ansprechen.
 - Ein Ergebnis ist falsch eingetragen: dem Admin Bescheid geben. Er kann es korrigieren.
 - Die Seite zeigt eine alte Version: am Handy oder Rechner neu laden, am PC Strg+F5. Die Versionsnummer steht unten auf der Startseite.
+- Du willst dein Konto löschen lassen: den Admin ansprechen. Was dabei mit deinen Ergebnissen passiert, steht in der Datenschutzerklärung.
 
 ## Gut zu wissen
 - In den Ranglisten erscheinst du nur mit deiner Zustimmung (siehe Abschnitt 1). Am Spielabend selbst stehen alle Teilnehmer mit Namen am Beamer.
