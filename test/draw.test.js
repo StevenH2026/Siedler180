@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planEvening, planFinale, roundRobin, gruppenAnzahl, turnierModi, verteileBoards } from '../src/draw.js';
+import { planEvening, planFinale, roundRobin, gruppenAnzahl, turnierModi, turnierModusMinuten, verteileBoards } from '../src/draw.js';
 import { SPIELMODI } from '../src/spielmodus.js';
 
 // Deterministischer Zufall für reproduzierbare Tests.
@@ -338,4 +338,16 @@ test('Turniermodus K.-o.-Baum nur bei 7 oder 8 Spielern, mit Zeitschätzung aus 
   const acht = turnierModi({ players: 8, boards: 3, minutesPerSlot: 12, minutesPerSlotFinale: 20 }).find((o) => o.ko);
   assert.equal(acht.minuten, 48 + 60);
   assert.equal(acht.finaleSpiele, 12);
+});
+
+test('turnierModusMinuten: Gesamtdauer wie in der Auswahl, nicht nur Vorrunde (Testabend 18.12.2026)', () => {
+  const opt = { players: 8, boards: 3, minutesPerSlot: 18, minutesPerSlotFinale: 25, minutesPerSlotKo: 18 };
+  const modi = turnierModi(opt);
+  const ko = modi.find((m) => m.wert === 'ko');
+  assert.equal(turnierModusMinuten({ ...opt, wert: 'ko' }), ko.minuten);
+  const vorrunde = planEvening({ players: [1, 2, 3, 4, 5, 6, 7, 8], boards: 3, gruppen: 2, rueckrunde: false, minutesPerSlot: 18, rng: seeded(1) });
+  assert.ok(ko.minuten > vorrunde.estimatedMinutes);
+  const zwei = modi.find((m) => m.wert === '2-h');
+  assert.equal(turnierModusMinuten({ ...opt, wert: '2-h' }), zwei.minuten);
+  assert.equal(turnierModusMinuten({ ...opt, wert: '9-h' }), null);
 });

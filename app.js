@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { planEvening, planFinale, turnierModi, ZIELZEIT } from './src/draw.js?v=17';
+import { planEvening, planFinale, turnierModi, turnierModusMinuten, ZIELZEIT } from './src/draw.js?v=18';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange } from './src/boards.js?v=1';
@@ -9,7 +9,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=35';
+import { APP_VERSION } from './src/version.js?v=36';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
 import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=1';
 import { fehlerText, zeitlimit } from './src/netz.js?v=1';
@@ -807,8 +807,12 @@ function zeichneAbend(abend, teilnahmen, spiele) {
         zeichneAbende().catch(() => {});
         return;
       }
-      if (schluessel === 'abgesagt' && planVorhanden && eigene?.status !== 'abgesagt') {
-        const ok = confirm('Damit wird eine neue Auslosung nötig. Der Admin lost am Spielabend neu aus. Wirklich absagen?');
+      // Nach dem Anmeldeschluss kann der Spieler nicht wieder zusagen, nur der Admin (Testabend 18.12.2026, 1.8.1).
+      if (schluessel === 'abgesagt' && eigene?.status !== 'abgesagt' && (planVorhanden || !offen)) {
+        const teile = [];
+        if (!offen) teile.push('Nach dem Anmeldeschluss kannst du nicht wieder zusagen, das geht dann nur noch über den Admin.');
+        if (planVorhanden) teile.push('Damit wird eine neue Auslosung nötig. Der Admin lost am Spielabend neu aus.');
+        const ok = confirm(`${teile.join(' ')} Wirklich absagen?`);
         if (!ok) return;
       }
       setzeTeilnahme(abend.id, schluessel);
@@ -1463,7 +1467,8 @@ function zeichneVerwaltung(abend, eigene, teilnahmen, profile, reiter) {
   if (aktiv === 'vorbereitung') {
     inhalt.append(zeichneTeilnehmer(abend, teilnahmen, profile, eigene.length === 0));
     if (abend.status === 'abgesagt') inhalt.append(leer('Der Abend ist abgesagt. Wiederöffnen unter „Notfall“.'));
-    else inhalt.append(...teile.vorbereitung);
+    else inhalt.append(...teile.vorbereitung,
+      leer('Abend absagen, Spielplan zurücksetzen oder Termin löschen: unter „Notfall“.'));
   } else if (aktiv === 'spielbetrieb') {
     if (eigene.length === 0) {
       inhalt.append(leer('Noch nicht ausgelost. Das geht unter „Vorbereitung“.'));
@@ -2766,7 +2771,8 @@ async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde =
   }
   const gruppenText = plan.groups.map((g) => g.players.length).join('/') + (plan.rueckrunde ? ', Hin- und Rückrunde' : '')
     + (turniermodus === 'ko' ? ', danach K.-o.-Baum' : '');
-  if (!confirm(`Mit ${boards} Boards auslosen (gemeldet: ${gemeldet}). Gruppen ${gruppenText}, ca. ${plan.estimatedMinutes} min.\n\n${frage}`)) {
+  const dauerText = dauerTextAuslosung(abend, plan, namen.size, boards, turniermodus);
+  if (!confirm(`Mit ${boards} Boards auslosen (gemeldet: ${gemeldet}). Gruppen ${gruppenText}, ${dauerText}.\n\n${frage}`)) {
     statusZeile.textContent = '';
     return;
   }
@@ -2793,7 +2799,25 @@ async function loseAus(abend, boards, gemeldet, gruppenWahl = null, rueckrunde =
   const hinweise = plan.warnings.join(' ');
   await zeichneAbende();
   $('abend-status').textContent =
-    `Ausgelost: ${plan.matchCount} Spiele in ${plan.slots.length} Runden, ca. ${plan.estimatedMinutes} min. ${gruppen}. ${hinweise}`.trim();
+    `Ausgelost: ${plan.matchCount} Spiele in ${plan.slots.length} Runden, ${dauerText}. ${gruppen}. ${hinweise}`.trim();
+}
+
+// Dauer für Rückfrage und Meldung beim Auslosen (seit 1.8.1): mit Finale bzw. K.-o.-Baum dieselbe
+// Gesamtzahl wie in der Auswahlliste, dazu die Vorrunde allein.
+function dauerTextAuslosung(abend, plan, spielerAnzahl, boards, turniermodus) {
+  const wert = turniermodus === 'ko' ? 'ko' : `${plan.groups.length}-${plan.rueckrunde ? 'hr' : 'h'}`;
+  let gesamt = null;
+  try {
+    gesamt = turnierModusMinuten({
+      wert, players: spielerAnzahl, boards,
+      minutesPerSlot: minutenProRunde(abend), minutesPerSlotFinale: minutenFinale(abend), minutesPerSlotKo: minutenKo(abend),
+    });
+  } catch {
+    gesamt = null;
+  }
+  return gesamt && gesamt > plan.estimatedMinutes
+    ? `Vorrunde ca. ${plan.estimatedMinutes} min, gesamt ca. ${gesamt} min`
+    : `ca. ${plan.estimatedMinutes} min`;
 }
 
 // Markiert diesen Abend für die Leinwand. Ein anderer markierter Abend wird dabei abgelöst.

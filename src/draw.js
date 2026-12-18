@@ -485,6 +485,18 @@ export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlo
 }
 
 /**
+ * Geschätzte Gesamtdauer (Vorrunde plus Finale bzw. K.-o.-Baum) eines Turniermodus, gleiche Rechnung
+ * wie die Auswahlliste (turnierModi). Seit 1.8.1 für die Rückfrage beim Auslosen; vorher stand dort nur
+ * die Vorrunde (Testabend 18.12.2026: Auswahl 162 min, Rückfrage 72 min).
+ * @param {string} wert  'ko' oder '<gruppen>-h' bzw. '<gruppen>-hr'
+ * @returns {number|null}  Minuten oder null, wenn der Modus für diese Spielerzahl nicht existiert
+ */
+export function turnierModusMinuten({ wert, ...rest }) {
+  const modus = turnierModi(rest).find((m) => m.wert === wert);
+  return modus ? modus.minuten : null;
+}
+
+/**
  * Dauer des K.-o.-Baums mit boardweisem Nachrücken (Schätzung, ohne Pausenregel).
  * @returns {{minuten: number, spiele: number}}
  */

@@ -1,5 +1,11 @@
 # Changelog Siedler180
 
+## 1.8.1 · 18.12.2026
+Befunde aus dem Testabend 18.12.2026. Ohne Datenbankänderung.
+- Absage nach dem Anmeldeschluss: Die App fragt vorher nach, denn danach kann der Spieler nicht wieder zusagen, nur noch der Admin über „+ dazu“. Bisher ging die Absage ohne Rückfrage durch.
+- Verwaltung, Unterseite „Vorbereitung“: Hinweis, dass Abend absagen, Spielplan zurücksetzen und Termin löschen unter „Notfall“ liegen.
+- Auslosen: Rückfrage und Meldung nennen bei Finale bzw. K.-o.-Baum jetzt die Gesamtdauer wie die Auswahlliste („Vorrunde ca. 72 min, gesamt ca. 162 min“). Bisher stand dort nur die Vorrunde.
+
 ## 1.8.0 · 17.12.2026
 Seite „Spieler“ für Admins. Braucht die Migration `20261220_spieler.sql` (nur Funktionen, Rückweg in `supabase/rueckweg/`), vor dem Livegang einspielen.
 - Alle Konten mit Spielername, Zustimmung zur Rangliste, letzter Teilnahme, E-Mail-Adresse und offenen Getränken.
