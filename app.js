@@ -9,7 +9,7 @@ import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFin
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=37';
+import { APP_VERSION } from './src/version.js?v=38';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
 import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=2';
 import { fehlerText, zeitlimit } from './src/netz.js?v=1';

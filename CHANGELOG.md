@@ -1,5 +1,12 @@
 # Changelog Siedler180
 
+## 2.0 · 18.12.2026
+Abschluss der Reihe 1.4.7 bis 1.9.0 nach dem Spielabend 15.12. und dem Testabend 18.12.2026. Ohne weitere Datenbankänderung.
+- Theke für alle Spieler freigeschaltet (in der Getränke-Kasse). Am ersten Januar-Abend läuft die Strichliste zum Abgleich mit.
+- Rechteprüfung der Datenbank abgeschlossen (siehe Eintrag „Datenbank · 18.12.2026“).
+- Dokumentation auf den Endstand gebracht; Spieler-Anleitung ergänzt (Absage nach dem Anmeldeschluss, Bestätigung durch den Admin, Konto löschen lassen).
+- Neuer Flyer mit QR-Code zur App liegt außerhalb des Repositorys im Projektordner.
+
 ## Datenbank · 18.12.2026 (ohne App-Version)
 Rechteprüfung auf dem Weg zu 2.0, Migration `20261222_rechte_aufraeumen.sql` ist eingespielt (Rückweg in `supabase/rueckweg/`).
 - `leinwand_daten` ohne Anmeldung nicht mehr aufrufbar (lieferte ohne Admin ohnehin nichts).

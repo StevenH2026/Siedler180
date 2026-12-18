@@ -1,4 +1,4 @@
-# Dokumentation Siedler180 (Stand 1.9.0, 18.12.2026)
+# Dokumentation Siedler180 (Stand 2.0, 18.12.2026)
 
 Technische Übersicht für Pflege und Weiterentwicklung. Für Spieler gibt es die [Spieler-Anleitung](spieler-anleitung.md), die Turnierregeln stehen in [turnierlogik.md](turnierlogik.md). [vor-auslieferung.md](vor-auslieferung.md) ist der Nachweis der Bereinigung vor dem Start (Oktober 2026) und wird nicht mehr fortgeschrieben. Was sich wann geändert hat, steht im [Changelog](../CHANGELOG.md).
 
@@ -94,7 +94,7 @@ Migrationen liegen in `supabase/migrations/` (37 Dateien), der Rückweg zu jeder
 - Stylesheet: `styles.css?v=` in allen HTML-Dateien gleich halten.
 
 ## Tests
-- `npm test` (Node, eingebauter Test-Runner). Stand 1.9.0: 149 Tests in `test/`.
+- `npm test` (Node, eingebauter Test-Runner). Stand 2.0: 149 Tests in `test/`.
 - Die Tests laufen in Node. Browser-Fehler wie fehlende Node-Objekte fallen dort nicht auf; Oberfläche deshalb vor größeren Versionen an einem Testabend prüfen (zuletzt 18.12.2026, Testplan im Projektordner).
 
 ## Deployment
@@ -107,7 +107,6 @@ Migrationen liegen in `supabase/migrations/` (37 Dateien), der Rückweg zu jeder
 ## Bekannt offen
 - Sofortige Löschung eines Kontos mit Ergebnissen ist nicht möglich (müsste anonymisiert werden), obwohl die Datenschutzerklärung die Löschung auf Wunsch zusagt.
 - Sicherung vor dem Löschen erzwingt die App, nicht die Datenbank. Speichern über das Auswahlfenster am PC ist im Testabend 18.12.2026 echt getestet.
-- Theke ist nur für Admins und das Testkonto freigeschaltet (Freigabe in der Getränke-Kasse).
 - Gastspieler ohne Konto.
 - Eigene Domain für den Absender bei Brevo (SPF, DKIM, DMARC).
 - Data Privacy Framework (GitHub, Brevo-Unterauftragnehmer) beobachten.
