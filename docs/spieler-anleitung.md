@@ -46,7 +46,7 @@ Was du **mitbringst** (Board usw.), kannst du auch nach dem Anmeldeschluss noch 
 **Kalender:** Über „Meine zugesagten Termine als Kalenderdatei laden“ bekommst du eine .ics-Datei für deinen Kalender.
 
 ## 3. Spielregeln
-- **Spielmodus:** Steht beim Termin. Standard ist **501 Double Out**, je nach Abend auch 301 oder Single Out. Es gibt bis zu drei Stufen mit eigenem Modus: **Vorrunde**, **K.-o.-Runde** (Viertel-, Halbfinale, Plätze 5 bis 8) und **Finale** (mit Spiel um Platz 3 bzw. Finalgruppen), z. B. Vorrunde 501 Single Out, Finale 301 Double Out.
+- **Spielmodus:** Steht beim Termin. Standard ist **501 Double Out**, je nach Abend auch 301 oder Single Out. Es gibt bis zu vier Stufen mit eigenem Modus: **Vorrunde**, **K.-o.-Runde** (Viertel-, Halbfinale, Plätze 5 bis 8), **Finale** (bzw. Finalgruppen) und **Spiel um Platz 3** (sonst wie das Finale), z. B. Vorrunde, Viertel-, Halbfinale und Platz 3 301 Single Out, nur das große Finale 501 Double Out.
   Welcher Modus für dein Spiel gilt, steht im Kasten „Du bist dran“ und bei der Paarung. Er wird beim Start des Spiels festgehalten. Ändert der Admin den Modus während des Abends, gilt das nur für Spiele, die noch nicht gestartet sind.
 - **Best of 3 Legs:** Wer zuerst 2 Legs gewinnt, gewinnt das Match.
 - **Anwurf:** Vor dem Match wird ausgebullt. Wer gewinnt, beginnt Leg 1, danach wechselt der Anwurf jedes Leg: Leg 2 beginnt der andere, ein Leg 3 wieder der Sieger des Ausbullens. Ein Entscheidungsleg wird nicht neu ausgebullt (so wird auch international gespielt). Die Zähl-App Darteer kann das Ausbullen gleich mit erfassen.

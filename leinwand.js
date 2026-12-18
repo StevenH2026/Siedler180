@@ -2,11 +2,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { computeStandings } from './src/legquote.js';
 import { starteAvatarSchmuck } from './src/avatar.js?v=2';
-import { SPIELMODI, modusVon, modusKurz, finaleAbweichend, koAbweichend, modusFuerSpiel } from './src/spielmodus.js?v=5';
+import { SPIELMODI, modusVon, modusKurz, koAbweichend, modusFuerSpiel, mehrereModi } from './src/spielmodus.js?v=6';
 import { gruppenTabellen, abendPlaetze, finaleUebersicht, offeneGleichstaende, bullFuer, istFinale } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange, belegteSpieler } from './src/boards.js?v=1';
 import { ANSICHTEN, PRO_SEITE, folienPlan } from './src/folien.js?v=1';
-import { istKo, koBaum, koKurz, koSeite, koSpalten, koDoppelOut, quelleText } from './src/ko.js?v=1';
+import { istKo, koBaum, koKurz, koSeite, koSpalten, koDoppelOut, quelleText } from './src/ko.js?v=2';
 
 // Leinwand: zeigt den vom Admin markierten Abend, solange er läuft (nicht gewertet, nicht abgesagt,
 // höchstens 12 Stunden nach Beginn). Die Lesefunktion liefert nur an angemeldete Admins Daten; die Leinwand
@@ -230,7 +230,7 @@ function grundText(grund) {
 // Modus einer Partie (seit 1.4.2 je Spiel gespeichert, sonst nach der Regel des Abends).
 // Angezeigt nur, wenn der Abend mehr als einen Modus hat.
 function modusVonSpiel(s) {
-  if (!finaleAbweichend(abendDaten) && !koAbweichend(abendDaten)) return '';
+  if (!mehrereModi(abendDaten)) return '';
   return SPIELMODI[modusFuerSpiel(abendDaten, s)]?.kurz ?? '';
 }
 
@@ -680,7 +680,7 @@ async function laden() {
   bull = (data.ausbullen ?? []).map((b) => ({ group_name: b.group_name, spieler: b.spieler, rang: b.rang }));
   gruppen = gruppenTabellen(spiele, bull);
   $('kopf').textContent = `${abendDaten.ort ?? 'Siedlerkeller'} · ${zeitText(abendDaten.beginn_at)}`
-    + ` · ${finaleAbweichend(abendDaten) || koAbweichend(abendDaten)
+    + ` · ${mehrereModi(abendDaten)
       ? `${abendDaten.turniermodus === 'ko' && !koAbweichend(abendDaten) ? 'Vorrunde, Viertel-, Halbfinale ' : 'Vorrunde '}${modusKurz(abendDaten).replaceAll(' / ', ' · ')}`
       : SPIELMODI[modusVon(abendDaten)].label}`
     + `${abendDaten.vorzeitig_beendet ? ' · vorzeitig beendet' : ''}`;

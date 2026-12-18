@@ -1,5 +1,11 @@
 # Changelog Siedler180
 
+## 1.9.0 · 18.12.2026
+Eigener Spielmodus für das Spiel um Platz 3. Braucht die Migration `20261221_spielmodus_platz3.sql` (neue Spalte `spielmodus_p3`, Rückweg in `supabase/rueckweg/`), **vor** dem Livegang einspielen – die App liest die neue Spalte.
+- Verwaltung, Spielmodus: neue Auswahl „Spiel um Platz 3 (K.-o.-Baum)“, Standard „wie Finale“ (bisheriges Verhalten). Damit geht z. B. Viertel-, Halbfinale und Platz 3 Single Out, nur das große Finale Double Out. Die Auswahl „Finale und Platz 3“ heißt jetzt „Finale“.
+- Modus je Spiel, Leinwand, Zeitschätzung und Modusanzeige beim Termin berücksichtigen Platz 3.
+- Spieler-Anleitung und Turnierlogik angepasst.
+
 ## 1.8.1 · 18.12.2026
 Befunde aus dem Testabend 18.12.2026. Ohne Datenbankänderung.
 - Absage nach dem Anmeldeschluss: Die App fragt vorher nach, denn danach kann der Spieler nicht wieder zusagen, nur noch der Admin über „+ dazu“. Bisher ging die Absage ohne Rückfrage durch.

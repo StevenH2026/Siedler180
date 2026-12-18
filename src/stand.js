@@ -1,7 +1,7 @@
 // Fingerabdruck des angezeigten Abends (seit 1.4.7). Beim Zeichnen gemerkt, beim Nachsehen verglichen:
 // So fällt auch eine Änderung auf, die zwischen dem Laden der Seite und dem ersten Nachsehen passiert ist.
 const SPIEL_FELDER = ['id', 'spieler_a', 'spieler_b', 'legs_a', 'legs_b', 'bestaetigt_von', 'board', 'zugeordnet_am', 'gestartet_am', 'spielmodus'];
-const ABEND_FELDER = ['status', 'boards', 'spielmodus', 'spielmodus_finale', 'spielmodus_ko', 'turniermodus', 'ausgelost_am', 'spielbeginn_am', 'vorzeitig_beendet_am'];
+const ABEND_FELDER = ['status', 'boards', 'spielmodus', 'spielmodus_finale', 'spielmodus_ko', 'spielmodus_p3', 'turniermodus', 'ausgelost_am', 'spielbeginn_am', 'vorzeitig_beendet_am'];
 
 export const SPIEL_AUSWAHL = SPIEL_FELDER.join(', ');
 export const ABEND_AUSWAHL = ABEND_FELDER.join(', ');

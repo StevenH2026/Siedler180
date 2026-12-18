@@ -1,4 +1,4 @@
-import { koBaum, koDoppelOut, KO_SPIELER } from './ko.js';
+import { koBaum, koDoppelOut, KO, KO_SPIELER } from './ko.js';
 import { simuliereDauer } from './boards.js';
 
 // Abendform: Gruppen so wählen, dass die Spiele fair verteilt sind (erste Priorität), danach
@@ -411,7 +411,7 @@ export const ZIELZEIT = { min: 90, max: 150, toleranz: 15 };
  * @returns {Array<{wert, gruppen, rueckrunde, groessen, spiele, finaleSpiele, minuten, lage, passt, label}>}
  *   lage: 'ideal' (im Zielfenster), 'passt' (in der Toleranz), 'zu kurz', 'zu lang'
  */
-export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlotFinale = minutesPerSlot, minutesPerSlotKo = minutesPerSlot, ziel = ZIELZEIT }) {
+export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlotFinale = minutesPerSlot, minutesPerSlotKo = minutesPerSlot, minutesPerSlotP3 = minutesPerSlotFinale, ziel = ZIELZEIT }) {
   if (!Number.isInteger(players) || players < MIN_PLAYERS) return [];
   const ids = Array.from({ length: players }, (_, i) => i + 1);
   const modi = [];
@@ -459,7 +459,7 @@ export function turnierModi({ players, boards, minutesPerSlot = 7, minutesPerSlo
   if (KO_SPIELER.includes(players)) {
     const plan = planEvening({ players: ids, boards, gruppen: 2, rueckrunde: false, minutesPerSlot, rng: seeded(1) });
     const groessen = plan.groups.map((x) => x.players.length);
-    const ko = koDauer({ players, boards, minutesPerSlot: minutesPerSlotKo, minutesPerSlotFinale });
+    const ko = koDauer({ players, boards, minutesPerSlot: minutesPerSlotKo, minutesPerSlotFinale, minutesPerSlotP3 });
     const minuten = plan.slots.length * minutesPerSlot + ko.minuten;
     let lage = 'passt';
     if (minuten < ziel.min - ziel.toleranz) lage = 'zu kurz';
@@ -500,7 +500,7 @@ export function turnierModusMinuten({ wert, ...rest }) {
  * Dauer des K.-o.-Baums mit boardweisem Nachrücken (Schätzung, ohne Pausenregel).
  * @returns {{minuten: number, spiele: number}}
  */
-export function koDauer({ players, boards, minutesPerSlot, minutesPerSlotFinale = minutesPerSlot }) {
+export function koDauer({ players, boards, minutesPerSlot, minutesPerSlotFinale = minutesPerSlot, minutesPerSlotP3 = minutesPerSlotFinale }) {
   const A = ['A1', 'A2', 'A3', 'A4'];
   const B = ['B1', 'B2', 'B3', 'B4'].slice(0, players - 4);
   const spiele = koBaum({ A, B }, boards).map((m) => ({
@@ -509,7 +509,8 @@ export function koDauer({ players, boards, minutesPerSlot, minutesPerSlotFinale 
   }));
   const minuten = simuliereDauer(spiele, {
     boards,
-    dauer: (s) => (koDoppelOut(s.group_name) ? minutesPerSlotFinale : minutesPerSlot),
+    // Platz 3 seit 1.9.0 mit eigener Dauer (Standard: wie Finale).
+    dauer: (s) => (s.group_name === KO.p3 ? minutesPerSlotP3 : koDoppelOut(s.group_name) ? minutesPerSlotFinale : minutesPerSlot),
   });
   return { minuten, spiele: spiele.length };
 }

@@ -40,3 +40,26 @@ test('Ohne Abweichungen bleibt die Anzeige wie bisher', () => {
   assert.equal(modusLabel(a), '501 Double Out, Best of 3 Legs');
   assert.equal(minutenKo(a), 30);
 });
+
+test('Platz 3 (seit 1.9.0): ohne eigenen Wert wie Finale, mit eigenem Wert eigener Modus', async () => {
+  const { modusP3Von, p3Abweichend, minutenP3, mehrereModi } = await import('../src/spielmodus.js');
+  const p3 = { group_name: 'KO Spiel um Platz 3' };
+  const fin = { group_name: 'KO Finale' };
+  const hf = { group_name: 'KO Halbfinale 1' };
+  const alt = { spielmodus: '301so', spielmodus_finale: '501do', spielmodus_ko: null };
+  assert.equal(modusFuerSpiel(alt, p3), '501do');
+  assert.equal(modusP3Von(alt), '501do');
+  assert.equal(p3Abweichend(alt), false);
+  assert.equal(minutenP3(alt), 30);
+  const neu = { ...alt, spielmodus_p3: '301so' };
+  assert.equal(modusFuerSpiel(neu, p3), '301so');
+  assert.equal(modusFuerSpiel(neu, fin), '501do');
+  assert.equal(modusFuerSpiel(neu, hf), '301so');
+  assert.equal(p3Abweichend(neu), true);
+  assert.equal(minutenP3(neu), 18);
+  assert.match(modusKurz(neu), /Platz 3 301 SO/);
+  assert.match(modusLabel(neu), /Platz 3 301 Single Out/);
+  // Nur Platz 3 weicht ab: trotzdem mehrere Modi.
+  assert.equal(mehrereModi({ spielmodus: '501do', spielmodus_p3: '301so' }), true);
+  assert.equal(mehrereModi({ spielmodus: '501do' }), false);
+});

@@ -1,17 +1,17 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { planEvening, planFinale, turnierModi, turnierModusMinuten, ZIELZEIT } from './src/draw.js?v=18';
+import { planEvening, planFinale, turnierModi, turnierModusMinuten, ZIELZEIT } from './src/draw.js?v=19';
 import { gruppenTabelle, finaleRangGruppen } from './src/gruppen.js?v=1';
 import { abendPlaetze, bullFuer, offeneGleichstaende, vorzeitigBeenden } from './src/abend.js?v=10';
 import { boardStreifen, boardAnzahl, warteschlange } from './src/boards.js?v=1';
-import { istKo, koBaum, koKurz, koSeite, koSpalten, quelleText, KO_SPIELER } from './src/ko.js?v=1';
-import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFinale, finaleAbweichend, modusKoVon, koAbweichend, modusFuerSpiel, minutenKo } from './src/spielmodus.js?v=5';
+import { istKo, koBaum, koKurz, koSeite, koSpalten, quelleText, KO_SPIELER } from './src/ko.js?v=2';
+import { SPIELMODI, modusVon, modusLabel, modusKurz, minutenProRunde, minutenFinale, finaleAbweichend, modusKoVon, koAbweichend, modusFuerSpiel, minutenKo, p3Abweichend, minutenP3, mehrereModi } from './src/spielmodus.js?v=6';
 import { buildIcsKalender } from './src/ics.js?v=2';
 
 import { berlinZuIso, isoZuBerlin } from './src/zeit.js?v=1';
-import { APP_VERSION } from './src/version.js?v=36';
+import { APP_VERSION } from './src/version.js?v=37';
 import { starteAvatarSchmuck, bildVerkleinern } from './src/avatar.js?v=2';
-import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=1';
+import { standVon, SPIEL_AUSWAHL, ABEND_AUSWAHL } from './src/stand.js?v=2';
 import { fehlerText, zeitlimit } from './src/netz.js?v=1';
 import { getraenkeSeiten } from './getraenke.js?v=1';
 import { spielstaerkeAbschnitt } from './spielstaerke.js?v=1';
@@ -176,7 +176,7 @@ async function ladeAbende() {
   const signal = zeitlimit(); // ein hängendes Netz blockiert sonst die Anzeige (seit 1.4.7)
   const { data: abende, error } = await supabase
     .from('evenings')
-    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, spielmodus_ko, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am, turniermodus')
+    .select('id, datum, beginn, beginn_at, ort, boards, status, anmeldeschluss, zielzeit_min, auf_leinwand, spielmodus, spielmodus_finale, spielmodus_ko, spielmodus_p3, minuten_pro_runde, vorzeitig_beendet_am, ausgelost_am, spielbeginn_am, turniermodus')
     .in('status', adminModus ? ['offen', 'geplant', 'gewertet', 'abgesagt'] : ['offen', 'geplant', 'gewertet'])
     .order('beginn_at')
     .abortSignal(signal);
@@ -542,8 +542,7 @@ function zeichneSpiel(spiel, nurLesen = false, boards = null) {
   const kopf = document.createElement('p');
   kopf.className = 'hinweis';
   const ort = boardText(spiel);
-  const mehrereModi = aktuellerAbend && (finaleAbweichend(aktuellerAbend) || koAbweichend(aktuellerAbend));
-  const modusText = mehrereModi ? ` · ${SPIELMODI[modusFuerSpiel(aktuellerAbend, spiel)].kurz}` : '';
+  const modusText = aktuellerAbend && mehrereModi(aktuellerAbend) ? ` · ${SPIELMODI[modusFuerSpiel(aktuellerAbend, spiel)].kurz}` : '';
   kopf.textContent = istKo(spiel.group_name)
     ? `${koKurz(spiel.group_name)}${ort ? ` · ${ort}` : ''}${modusText}`
     : `Runde ${spiel.runde} · ${spiel.group_name}${ort ? ` · ${ort}` : ''}${modusText}`;
@@ -2077,13 +2076,15 @@ function anmeldeschlussZeile(abend) {
 // Spielmodus und Dauer je Spielrunde (Entscheidung 02.12.2026). Die Dauer steuert die Zeitschätzung beim Auslosen.
 // Speichert Spielmodus und Dauer; minuten_pro_runde bleibt leer, wenn er der Vorgabe des Modus entspricht.
 // spielmodus_finale bleibt leer, wenn das Finale wie die Vorrunde gespielt wird.
-async function speichereModus(abend, spielmodus, minuten, finale = '', ko = '') {
+// spielmodus_p3 (seit 1.9.0) bleibt leer, wenn das Spiel um Platz 3 wie das Finale gespielt wird.
+async function speichereModus(abend, spielmodus, minuten, finale = '', ko = '', p3 = '') {
   const vorgabe = SPIELMODI[spielmodus].minutenProRunde;
   const werte = {
     spielmodus,
     minuten_pro_runde: minuten === vorgabe ? null : minuten,
     spielmodus_finale: finale && finale !== spielmodus ? finale : null,
     spielmodus_ko: ko && ko !== spielmodus ? ko : null,
+    spielmodus_p3: p3 && p3 !== (finale || spielmodus) ? p3 : null,
   };
   const { error } = await supabase.from('evenings').update(werte).eq('id', abend.id);
   if (!error) Object.assign(abend, werte);
@@ -2123,7 +2124,7 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
   koAuswahl.value = gespeichertKo;
   koLabel.append(koAuswahl);
   const finaleLabel = document.createElement('label');
-  finaleLabel.textContent = 'Finale und Platz 3';
+  finaleLabel.textContent = 'Finale';
   const finaleAuswahl = document.createElement('select');
   finaleAuswahl.id = 'spielmodus-finale-auswahl';
   finaleAuswahl.append(new Option('wie Vorrunde', ''));
@@ -2131,6 +2132,16 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
   const gespeichertFinale = finaleAbweichend(abend) ? abend.spielmodus_finale : '';
   finaleAuswahl.value = gespeichertFinale;
   finaleLabel.append(finaleAuswahl);
+  // Spiel um Platz 3 (seit 1.9.0, nur K.-o.-Baum): z. B. VF/HF/Platz 3 Single Out, nur großes Finale Double Out.
+  const p3Label = document.createElement('label');
+  p3Label.textContent = 'Spiel um Platz 3 (K.-o.-Baum)';
+  const p3Auswahl = document.createElement('select');
+  p3Auswahl.id = 'spielmodus-p3-auswahl';
+  p3Auswahl.append(new Option('wie Finale', ''));
+  for (const [wert, m] of Object.entries(SPIELMODI)) p3Auswahl.append(new Option(m.label, wert));
+  const gespeichertP3 = p3Abweichend(abend) ? abend.spielmodus_p3 : '';
+  p3Auswahl.value = gespeichertP3;
+  p3Label.append(p3Auswahl);
   const hinweis = document.createElement('p');
   hinweis.className = 'hinweis';
   hinweis.hidden = true;
@@ -2142,21 +2153,26 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
   };
   const finaleWert = () => (finaleAuswahl.value === auswahl.value ? '' : finaleAuswahl.value);
   const koWert = () => (koAuswahl.value === auswahl.value ? '' : koAuswahl.value);
+  const p3Wert = () => (p3Auswahl.value === (finaleWert() || auswahl.value) ? '' : p3Auswahl.value);
   zeile.werte = () => {
     const minuten = minutenGueltig();
     const finale = finaleWert();
     const ko = koWert();
+    const p3 = p3Wert();
+    const minutenFinaleWert = finale ? SPIELMODI[finale].minutenProRunde : minuten;
     return {
       spielmodus: auswahl.value,
       minuten,
       finale,
       ko,
-      minutenFinale: finale ? SPIELMODI[finale].minutenProRunde : minuten,
+      p3,
+      minutenFinale: minutenFinaleWert,
       minutenKo: ko ? SPIELMODI[ko].minutenProRunde : minuten,
+      minutenP3: p3 ? SPIELMODI[p3].minutenProRunde : minutenFinaleWert,
     };
   };
   zeile.geaendert = () => auswahl.value !== modusVon(abend) || minutenGueltig() !== minutenProRunde(abend)
-    || finaleWert() !== gespeichertFinale || koWert() !== gespeichertKo;
+    || finaleWert() !== gespeichertFinale || koWert() !== gespeichertKo || p3Wert() !== gespeichertP3;
   const aktualisiere = () => {
     hinweis.hidden = !zeile.geaendert();
     beiAenderung();
@@ -2169,6 +2185,7 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
   dauer.addEventListener('input', aktualisiere);
   finaleAuswahl.addEventListener('change', aktualisiere);
   koAuswahl.addEventListener('change', aktualisiere);
+  p3Auswahl.addEventListener('change', aktualisiere);
 
   const speichern = document.createElement('button');
   speichern.type = 'button';
@@ -2180,7 +2197,7 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
       statusZeile.textContent = 'Minuten je Spielrunde: bitte eine ganze Zahl von 5 bis 90.';
       return;
     }
-    const error = await speichereModus(abend, auswahl.value, minuten, finaleWert(), koWert());
+    const error = await speichereModus(abend, auswahl.value, minuten, finaleWert(), koWert(), p3Wert());
     if (error) {
       statusZeile.textContent = `Modus nicht gespeichert: ${error.message}`;
       return;
@@ -2188,10 +2205,11 @@ function spielmodusZeile(abend, beiAenderung = () => {}) {
     await route();
     statusZeile.textContent = `Spielmodus gespeichert: ${modusLabel(abend)}; ${minuten} min je Spielrunde`
       + (koAbweichend(abend) ? `, K.-o. ${minutenKo(abend)} min` : '')
-      + (finaleAbweichend(abend) ? `, Finale ${minutenFinale(abend)} min.` : '.')
+      + (finaleAbweichend(abend) ? `, Finale ${minutenFinale(abend)} min` : '')
+      + (p3Abweichend(abend) ? `, Platz 3 ${minutenP3(abend)} min` : '') + '.'
       + (aktuellerAbendHatSpiele(abend) ? ' Gilt für alle Spiele, die noch nicht gestartet sind.' : '');
   });
-  zeile.append(modusLabelEl, dauerLabel, koLabel, finaleLabel, speichern, hinweis);
+  zeile.append(modusLabelEl, dauerLabel, koLabel, finaleLabel, p3Label, speichern, hinweis);
   return zeile;
 }
 
@@ -2280,11 +2298,12 @@ function adminTeile(abend, spiele, gemeldet, zugesagtAnzahl) {
   const vorschauMinuten = () => modusZeile?.werte().minuten ?? minutenProRunde(abend);
   const vorschauFinale = () => modusZeile?.werte().minutenFinale ?? minutenFinale(abend);
   const vorschauKo = () => modusZeile?.werte().minutenKo ?? minutenKo(abend);
+  const vorschauP3 = () => modusZeile?.werte().minutenP3 ?? minutenP3(abend);
   const fuelleGruppen = () => {
     let optionen = [];
     let fehler = null;
     try {
-      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1, minutesPerSlot: vorschauMinuten(), minutesPerSlotFinale: vorschauFinale(), minutesPerSlotKo: vorschauKo() });
+      optionen = turnierModi({ players: zugesagtAnzahl, boards: Number(boardsEingabe.value) || 1, minutesPerSlot: vorschauMinuten(), minutesPerSlotFinale: vorschauFinale(), minutesPerSlotKo: vorschauKo(), minutesPerSlotP3: vorschauP3() });
       if (optionen.length === 0) fehler = 'Für eine Auslosung braucht es mindestens 3 Zusagen.';
     } catch (e) {
       fehler = e.message;
@@ -2811,6 +2830,7 @@ function dauerTextAuslosung(abend, plan, spielerAnzahl, boards, turniermodus) {
     gesamt = turnierModusMinuten({
       wert, players: spielerAnzahl, boards,
       minutesPerSlot: minutenProRunde(abend), minutesPerSlotFinale: minutenFinale(abend), minutesPerSlotKo: minutenKo(abend),
+      minutesPerSlotP3: minutenP3(abend),
     });
   } catch {
     gesamt = null;
@@ -3121,7 +3141,7 @@ $('nav-profil').addEventListener('click', () => {
 
 // ---------- Leinwand in eigenem Fenster ----------
 $('leinwand-knopf').addEventListener('click', () => {
-  window.open('leinwand.html?v=64', 'siedler180-leinwand');
+  window.open('leinwand.html?v=65', 'siedler180-leinwand');
 });
 
 // ---------- Ranglisten in eigenem Fenster ----------

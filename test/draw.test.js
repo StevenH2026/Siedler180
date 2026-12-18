@@ -351,3 +351,13 @@ test('turnierModusMinuten: Gesamtdauer wie in der Auswahl, nicht nur Vorrunde (T
   assert.equal(turnierModusMinuten({ ...opt, wert: '2-h' }), zwei.minuten);
   assert.equal(turnierModusMinuten({ ...opt, wert: '9-h' }), null);
 });
+
+test('K.-o.-Baum: Platz 3 mit eigener Dauer verkürzt die Schätzung nicht über das Finale hinaus', async () => {
+  const { koDauer } = await import('../src/draw.js');
+  const wieFinale = koDauer({ players: 8, boards: 3, minutesPerSlot: 18, minutesPerSlotFinale: 30 });
+  const p3kurz = koDauer({ players: 8, boards: 3, minutesPerSlot: 18, minutesPerSlotFinale: 30, minutesPerSlotP3: 18 });
+  assert.ok(p3kurz.minuten <= wieFinale.minuten);
+  assert.equal(p3kurz.spiele, wieFinale.spiele);
+  const opt = { players: 8, boards: 3, minutesPerSlot: 18, minutesPerSlotFinale: 30, minutesPerSlotKo: 18 };
+  assert.equal(turnierModusMinuten({ ...opt, wert: 'ko' }), turnierModusMinuten({ ...opt, minutesPerSlotP3: 30, wert: 'ko' }));
+});
